@@ -75,23 +75,10 @@ function buildJsonLd(route, canonical) {
   );
 }
 
-function buildHreflangLinks(route) {
-  if (route.slug === '' || route.slug === 'id') {
-    return [
-      `<link rel="alternate" hreflang="en" href="${SITE_ORIGIN}/" />`,
-      `<link rel="alternate" hreflang="id" href="${SITE_ORIGIN}/id/" />`,
-      `<link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/" />`,
-    ].join('\n    ');
-  }
-  return '';
-}
-
 function buildRouteHtml(baseHtml, route, ssrMarkup) {
   const canonical = route.slug ? `${SITE_ORIGIN}/${route.slug}/` : `${SITE_ORIGIN}/`;
   const escTitle = escapeHtmlAttr(route.title);
   const escDesc = escapeHtmlAttr(route.description);
-  const locale = route.lang === 'id' ? 'id_ID' : 'en_US';
-  const hreflangs = buildHreflangLinks(route);
   const jsonLd = buildJsonLd(route, canonical);
 
   let html = baseHtml;
@@ -105,14 +92,13 @@ function buildRouteHtml(baseHtml, route, ssrMarkup) {
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
     `<link rel="canonical" href="${canonical}" />`
   );
-  html = html.replace('<!--HREFLANG_LINKS-->', hreflangs);
   html = html.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:url" content="${canonical}" />`
   );
   html = html.replace(
     /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:locale" content="${locale}" />`
+    `<meta property="og:locale" content="en_US" />`
   );
   html = html.replace(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
@@ -145,20 +131,14 @@ function buildRouteHtml(baseHtml, route, ssrMarkup) {
 function buildSitemapXml(routes, lastmod) {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
-    '        xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ];
 
   for (const r of routes) {
     const loc = r.slug ? `${SITE_ORIGIN}/${r.slug}/` : `${SITE_ORIGIN}/`;
-    const priority = r.slug === '' ? '1.0' : r.slug === 'id' ? '0.9' : '0.85';
+    const priority = r.slug === '' ? '1.0' : '0.85';
     lines.push('  <url>');
     lines.push(`    <loc>${loc}</loc>`);
-    if (r.slug === '' || r.slug === 'id') {
-      lines.push(`    <xhtml:link rel="alternate" hreflang="en" href="${SITE_ORIGIN}/" />`);
-      lines.push(`    <xhtml:link rel="alternate" hreflang="id" href="${SITE_ORIGIN}/id/" />`);
-      lines.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/" />`);
-    }
     lines.push(`    <lastmod>${lastmod}</lastmod>`);
     lines.push('    <changefreq>weekly</changefreq>');
     lines.push(`    <priority>${priority}</priority>`);

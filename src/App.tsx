@@ -39,7 +39,6 @@ export default function App({ initialPath }: AppProps = {}) {
   const activePath =
     initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
   const route = resolveRouteConfig(activePath);
-  const isId = route.lang === 'id';
 
   const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const [recentScans, setRecentScans] = useState<RecentScanItem[]>(() => loadRecentScans());
@@ -120,7 +119,6 @@ export default function App({ initialPath }: AppProps = {}) {
         recentCount={recentScans.length}
         onOpenHistory={() => setIsHistoryOpen(true)}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
-        lang={route.lang}
       />
 
       <main
@@ -168,7 +166,7 @@ export default function App({ initialPath }: AppProps = {}) {
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            aria-label={isId ? 'Pilih gambar untuk diluruskan' : 'Choose an image to straighten'}
+            aria-label="Choose an image to straighten"
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -179,11 +177,7 @@ export default function App({ initialPath }: AppProps = {}) {
           <div
             role="button"
             tabIndex={0}
-            aria-label={
-              isId
-                ? 'Letakkan gambar di sini atau klik untuk memilih file'
-                : 'Drop an image here or choose a file to upload'
-            }
+            aria-label="Drop an image here or choose a file to upload"
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -202,18 +196,14 @@ export default function App({ initialPath }: AppProps = {}) {
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-foreground">
-                {isId
-                  ? 'Letakkan foto di sini atau klik untuk unggah'
-                  : 'Drop your image here or click to upload'}
+                Drop your image here or click to upload
               </span>
               <span className="block text-xs text-muted">
-                {isId
-                  ? 'Mendukung JPG, PNG, WebP · Tempel dari clipboard (Ctrl+V)'
-                  : 'Supports JPG, PNG, WebP · Paste from clipboard (Ctrl+V)'}
+                Supports JPG, PNG, WebP · Paste from clipboard (Ctrl+V)
               </span>
               {isDraggingImage && (
                 <span className="mt-1 block text-xs font-semibold text-primary" aria-live="polite">
-                  {isId ? 'Lepaskan gambar untuk membuka' : 'Drop the image to open it'}
+                  Drop the image to open it
                 </span>
               )}
             </span>

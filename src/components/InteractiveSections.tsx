@@ -5,7 +5,6 @@ import {
   Coffee,
   ExternalLink,
   Github,
-  Globe,
   Heart,
   Lock,
   Rss,
@@ -29,44 +28,25 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
   onSelectSpecimen,
   route,
 }) => {
-  const isId = route.lang === 'id';
   const baseUrl = import.meta.env.BASE_URL;
 
-  const pillars = isId
-    ? [
-        {
-          icon: Sparkles,
-          title: 'Homografi Sub-Piksel',
-          body: 'Mengoreksi distorsi perspektif trapesium dengan transformasi projektif 8 derajat kebebasan agar tepi dokumen kembali sejajar.',
-        },
-        {
-          icon: SlidersHorizontal,
-          title: 'Pencahayaan Adaptif',
-          body: 'Menyeimbangkan bayangan meja dan lampu ruangan sambil menjaga tulisan pena, stabilo, serta tanda tangan tetap kontras.',
-        },
-        {
-          icon: Lock,
-          title: '100% Lokal di Browser',
-          body: 'Seluruh proses berjalan langsung di browser perangkat Anda. Kontrak, KTP, dan struk rahasia tidak pernah meninggalkan perangkat.',
-        },
-      ]
-    : [
-        {
-          icon: Sparkles,
-          title: 'Sub-Pixel Homography',
-          body: 'Corrects trapezoidal keystone distortion with an 8-degree-of-freedom projective warp, restoring true parallel lines and razor-sharp text.',
-        },
-        {
-          icon: SlidersHorizontal,
-          title: 'Adaptive Illumination',
-          body: 'Balances uneven desk shadows and dim room lighting while keeping signatures, highlighter marks, and handwritten ink clear.',
-        },
-        {
-          icon: Lock,
-          title: '100% Local in Your Browser',
-          body: 'All image processing runs inside local browser memory—never uploaded to servers. Ideal for receipts, IDs, and private contracts.',
-        },
-      ];
+  const pillars = [
+    {
+      icon: Sparkles,
+      title: 'Sub-Pixel Homography',
+      body: 'Corrects trapezoidal keystone distortion with an 8-degree-of-freedom projective warp, restoring true parallel lines and razor-sharp text.',
+    },
+    {
+      icon: SlidersHorizontal,
+      title: 'Adaptive Illumination',
+      body: 'Balances uneven desk shadows and dim room lighting while keeping signatures, highlighter marks, and handwritten ink clear.',
+    },
+    {
+      icon: Lock,
+      title: '100% Local in Your Browser',
+      body: 'All image processing runs inside local browser memory—never uploaded to servers. Ideal for receipts, IDs, and private contracts.',
+    },
+  ];
 
   return (
     <div className="mt-14 space-y-16 max-w-7xl mx-auto pb-12">
@@ -77,14 +57,10 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
             id="features-heading"
             className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground"
           >
-            {isId
-              ? 'Dirancang untuk Presisi & Privasi Total'
-              : 'Built for precision, engineered for privacy'}
+            Built for precision, engineered for privacy
           </h2>
           <p className="mt-2 text-sm text-muted">
-            {isId
-              ? 'Kemampuan pemindaian dokumen setara scanner langsung dari browser Anda.'
-              : 'Dedicated document-scanning geometry right inside your web browser.'}
+            Dedicated document-scanning geometry right inside your web browser.
           </p>
         </div>
 
@@ -115,12 +91,10 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
             id="examples-heading"
             className="text-lg font-semibold tracking-tight text-foreground"
           >
-            {isId ? 'Coba Contoh Gambar Langsung' : 'Explore live specimens'}
+            Explore live specimens
           </h2>
           <span className="text-xs text-muted">
-            {isId
-              ? 'Klik skenario untuk langsung memuat ke editor'
-              : 'Click any scenario to load into editor'}
+            Click any scenario to load into editor
           </span>
         </div>
 
@@ -141,7 +115,7 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
                 </span>
               </div>
               <div className="mt-3 flex items-center gap-1 text-[11px] text-primary font-medium">
-                <span>{isId ? 'Muat' : 'Load'}</span>
+                <span>Load</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </button>
@@ -172,7 +146,7 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
               className="p-5 rounded-2xl border border-border/70 bg-surface"
             >
               <span className="text-xs font-semibold tracking-widest text-primary">
-                {isId ? `LANGKAH 0${index + 1}` : `STEP 0${index + 1}`}
+                STEP 0{index + 1}
               </span>
               <h3 className="mt-3 text-sm font-semibold text-foreground">
                 {step.title}
@@ -227,37 +201,22 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
         </ul>
       </section>
 
-      {/* Specialized Static Tool Spokes & Language Links (Internal Link Graph) */}
+      {/* Specialized Static Tool Spokes (Internal Link Graph) */}
       <section aria-labelledby="workflows-heading" className="pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <div>
-            <h2
-              id="workflows-heading"
-              className="text-xl font-semibold tracking-tight text-foreground"
-            >
-              {isId
-                ? 'Preset Khusus & Versi Bahasa'
-                : 'Dedicated Straightening Workflows & Languages'}
-            </h2>
-            <p className="mt-1 text-xs text-muted">
-              {isId
-                ? 'Halaman khusus dengan rasio dan filter otomatis untuk tiap jenis foto.'
-                : 'Pre-configured routes with optimal aspect ratio and contrast presets built in.'}
-            </p>
-          </div>
-          <a
-            href={getRouteHref(route.lang === 'id' ? '' : 'id', baseUrl)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/60 hover:text-primary transition-colors"
+        <div className="mb-5">
+          <h2
+            id="workflows-heading"
+            className="text-xl font-semibold tracking-tight text-foreground"
           >
-            <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>
-              {route.lang === 'id' ? 'Open English Edition' : 'Buka Versi Bahasa Indonesia'}
-            </span>
-          </a>
+            Dedicated Straightening Workflows
+          </h2>
+          <p className="mt-1 text-xs text-muted">
+            Pre-configured routes with optimal aspect ratio, alignment mode, and contrast presets built in.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {PERSPECTIVE_ROUTES.filter((item) => !item.isLanguageAlternate).map((item) => {
+          {PERSPECTIVE_ROUTES.map((item) => {
             const isActive = item.routePath === route.routePath;
             return (
               <a
@@ -340,9 +299,8 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
           </div>
 
           <p className="mt-3 max-w-lg leading-relaxed">
-            {isId
-              ? 'Alat pelurus foto & scan dokumen online gratis. Gambar diproses 100% lokal di browser Anda.'
-              : 'Free online perspective correction tool. Your images never leave your browser.'}
+            Free online perspective correction tool. Your images never leave
+            your browser.
           </p>
 
           <nav

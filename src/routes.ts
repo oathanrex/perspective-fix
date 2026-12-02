@@ -14,7 +14,7 @@ export interface RouteStepItem {
 export interface PerspectiveRouteConfig {
   slug: string;
   routePath: string;
-  lang: 'en' | 'id';
+  lang: 'en';
   navLabel: string;
   navBadge?: string;
   cardSummary: string;
@@ -35,7 +35,6 @@ export interface PerspectiveRouteConfig {
   guideBullets: readonly { title: string; detail: string }[];
   faqHeading: string;
   faqs: readonly RouteFaqItem[];
-  isLanguageAlternate?: boolean;
 }
 
 export const SITE_ORIGIN = 'https://oathanrex.github.io/perspective-fix';
@@ -129,99 +128,6 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
         question: 'Is there a limit to how many photos I can flatten?',
         answer:
           'No. Because your device processes every pixel directly instead of queueing on remote servers, you can straighten as many photos and scans as you need.',
-      },
-    ],
-  },
-  {
-    slug: 'id',
-    routePath: '/id/',
-    lang: 'id',
-    navLabel: 'Bahasa Indonesia',
-    navBadge: 'ID',
-    cardSummary: 'Meluruskan foto yang miring, KTP, struk, dan scan dokumen dalam Bahasa Indonesia.',
-    isLanguageAlternate: true,
-    title: 'Cara Meluruskan Foto yang Miring di HP Online Gratis | PerspectiveFix',
-    description:
-      'Cara meluruskan foto yang miring di HP dan laptop tanpa aplikasi. Luruskan foto KTP, tugas kuliah, struk, dan scan dokumen 100% gratis & privat di browser.',
-    appName: 'PerspectiveFix – Pelurus Foto & Dokumen Online',
-    appCategory: 'MultimediaApplication',
-    eyebrow: 'Gratis · Privat · Tanpa Aplikasi di HP & PC',
-    h1: 'Cara Meluruskan Foto yang Miring Online Gratis (KTP, Dokumen & Foto)',
-    heroLead:
-      'Memotret KTP, tugas kuliah, struk, atau horizon yang miring dari HP? Luruskan gambar otomatis memakai slider Horizon Tilt atau 4 titik sudut langsung di browser—tanpa install aplikasi & tanpa upload server.',
-    sampleKey: 'contract',
-    initialMode: 'corners',
-    howItWorksHeading: 'Cara Meluruskan Foto yang Miring di HP Tanpa Aplikasi',
-    howItWorksSubheading:
-      'Pilih Horizon Tilt untuk putar derajat presisi, atau 4-Corner untuk meratakan dokumen miring dari samping.',
-    steps: [
-      { title: 'Pilih atau Tempel Foto', description: 'Unggah JPG, PNG, WebP dari galeri HP, tempel (Ctrl+V), atau uji dengan contoh gambar.' },
-      { title: 'Auto-Level atau Atur 4 Sudut', description: 'Tekan Auto-Level untuk foto miring, atau geser titik TL, TR, BR, BL ke pojok KTP/kertas.' },
-      { title: 'Pilih Filter & Rasio', description: 'Gunakan mode Document, B&W Ink, Whiteboard, atau Photo dengan rasio A4, Letter, maupun Free Aspect.' },
-      { title: 'Unduh Hasil Jernih', description: 'Salin atau simpan gambar PNG, JPG, dan WebP beresolusi penuh tanpa watermark.' },
-    ],
-    guideHeading: 'Cara Meluruskan Foto KTP, Tugas & Dokumen Miring Secara Privat',
-    guideParagraphs: [
-      'Banyak pengguna mencari cara meluruskan foto yang miring di HP untuk merapikan foto KTP, kartu keluarga, catatan kuliah, atau lembar kerja agar mudah dibaca dan lolos unggahan portal online. Aplikasi scanner pihak ketiga sering memaksa login atau mengunggah berkas sensitif ke cloud.',
-      'PerspectiveFix menghitung transformasi homografi dan rotasi anti-potong langsung di memori browser HP Android, iPhone, maupun laptop Anda—sehingga garis kertas yang tadinya berbentuk trapesium kembali sejajar rapi dengan privasi 100% terjaga.',
-    ],
-    guideBullets: [
-      {
-        title: '100% Privat di Browser',
-        detail: 'Semua proses berlangsung di perangkat Anda sendiri. Foto KTP, kontrak, struk bank, atau catatan pribadi tidak pernah dikirim ke server.',
-      },
-      {
-        title: 'Tajamkan Tinta & Hilangkan Bayangan',
-        detail: 'Mode Document dan B&W Ink membersihkan bayangan lampu ruangan agar teks tetap jelas dan mudah dibaca OCR.',
-      },
-      {
-        title: 'Cepat di HP & Desktop',
-        detail: 'Berjalan ringan di browser Chrome/Safari HP Android, iPhone, maupun laptop dengan pratinjau langsung.',
-      },
-    ],
-    faqHeading: 'Pertanyaan Umum (FAQ)',
-    faqs: [
-      {
-        id: 'free-id',
-        question: 'Apakah alat meluruskan foto online ini benar-benar gratis?',
-        answer:
-          'Ya, PerspectiveFix 100% gratis tanpa langganan, tanpa batas harian, dan hasil unduhan bebas dari watermark.',
-      },
-      {
-        id: 'privacy-id',
-        question: 'Apakah foto dokumen pribadi saya diupload ke server?',
-        answer:
-          'Tidak. Seluruh pemrosesan gambar dijalankan secara lokal di browser perangkat Anda. File Anda tidak pernah dikirim atau disimpan di server eksternal.',
-      },
-      {
-        id: 'how-id',
-        question: 'Bagaimana cara meluruskan foto yang miring di HP Android atau iPhone?',
-        answer:
-          'Buka halaman ini di browser HP, unggah foto yang ingin diratakan, geser keempat pegangan sudut (TL, TR, BR, BL) memakai jari Anda, lalu tekan Download.',
-      },
-      {
-        id: 'format-id',
-        question: 'Format gambar apa saja yang didukung?',
-        answer:
-          'Anda bisa memasukkan file JPG, PNG, maupun WebP, serta menyalin-tempel tangkapan layar via Ctrl+V, lalu mengekspor hasilnya sebagai PNG, JPG, atau WebP.',
-      },
-      {
-        id: 'crop-id',
-        question: 'Apa bedanya pelurusan perspektif dengan fitur crop biasa?',
-        answer:
-          'Crop hanya memotong area persegi tanpa mengubah kemiringan isi gambar. Pelurusan perspektif menarik setiap sudut bidang miring sehingga baris tulisan menjadi rata dan sejajar kembali.',
-      },
-      {
-        id: 'usecase-id',
-        question: 'Cocok untuk meluruskan gambar apa saja?',
-        answer:
-          'Sangat cocok untuk foto KTP, kartu identitas, scan dokumen A4, struk belanja, halaman buku kuliah, papan tulis rapat (whiteboard), poster, hingga horizon foto pemandangan.',
-      },
-      {
-        id: 'ktp-id',
-        question: 'Apakah aman meluruskan foto KTP atau kartu identitas di sini?',
-        answer:
-          'Aman. Tidak ada gambar yang dikirim ke server atau cloud; semua pemrosesan terjadi 100% lokal di perangkat Anda sehingga data sensitif tetap berada di browser Anda sendiri.',
       },
     ],
   },
