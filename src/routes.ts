@@ -26,6 +26,7 @@ export interface PerspectiveRouteConfig {
   h1: string;
   heroLead: string;
   sampleKey: SampleSpecimenKey;
+  initialMode?: 'corners' | 'horizon';
   howItWorksHeading: string;
   howItWorksSubheading?: string;
   steps: readonly RouteStepItem[];
@@ -45,25 +46,26 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     routePath: '/',
     lang: 'en',
     navLabel: 'Image Straightener',
-    cardSummary: 'Straighten tilted photos, screenshots, and everyday scans cleanly.',
-    title: 'Straighten Image Online Free | PerspectiveFix',
+    cardSummary: 'Auto-level tilted photos or flatten skewed scans in 1 click.',
+    title: 'Straighten Image Online Free – Auto-Level & Flatten Photos',
     description:
-      'Straighten tilted photos, flatten skewed document scans, and deskew whiteboards online for free. Drag 4 corners or Auto-Snap directly in your browser—zero uploads.',
+      'Straighten tilted photos, level crooked horizons, and flatten skewed scans in 1 click. Use the Auto-Level angle slider or 4-corner tool in your browser—no uploads.',
     appName: 'PerspectiveFix Online Image Straightener',
     appCategory: 'MultimediaApplication',
-    eyebrow: 'Free · Private · No uploads',
+    eyebrow: 'Free · Private · Horizon & 4-Corner Straightener',
     h1: 'Straighten Tilted Photos & Images Online Free',
     heroLead:
-      'Fix crooked photos, flatten skewed document scans, and deskew whiteboards directly in your browser—fast, private, and watermark-free.',
+      'Level crooked horizons with a -45° to +45° slider or flatten skewed documents with 4-corner warp directly in your browser—1 click, zero uploads, no watermarks.',
     sampleKey: 'receipt',
+    initialMode: 'corners',
     howItWorksHeading: 'How Image Straightening Works',
     howItWorksSubheading:
-      'Shooting at an angle creates a stretched trapezoid effect. Drag four corners to reverse keystone tilt cleanly.',
+      'Choose Horizon Tilt for simple rotation leveling or 4-Corner Warp to remove trapezoidal skew on documents.',
     steps: [
-      { title: 'Upload or Paste', description: 'Drop a JPG, PNG, or WebP photo, paste with Ctrl+V, or load a live specimen.' },
-      { title: 'Mark Four Corners', description: 'Drag TL, TR, BR, and BL handles—or click Auto-Snap to lock onto document borders.' },
-      { title: 'Pick Mode & Aspect', description: 'Switch between Document, B&W Ink, Whiteboard, or Photo with A4, Letter, or Free Aspect.' },
-      { title: 'Save at Full Quality', description: 'Copy to clipboard or download a watermark-free PNG, JPG, or WebP scan.' },
+      { title: 'Upload or Paste', description: 'Drop a JPG, PNG, or WebP photo, paste screenshots with Ctrl+V, or open a sample.' },
+      { title: 'Auto-Level or Snap Corners', description: 'Click Auto-Level / drag the Horizon angle slider, or snap 4 corners onto document edges.' },
+      { title: 'Pick Filter & Ratio', description: 'Apply Photo, Document, B&W Ink, or Whiteboard clarity with Free, A4, or 16:9 ratios.' },
+      { title: 'Save at Full Quality', description: 'Copy to clipboard or export a clean, watermark-free PNG, JPG, or WebP file.' },
     ],
     guideHeading: 'Why Tilt & Keystone Distortion Happen—and How Flattening Fixes Them',
     guideParagraphs: [
@@ -136,31 +138,32 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'id',
     navLabel: 'Bahasa Indonesia',
     navBadge: 'ID',
-    cardSummary: 'Meluruskan foto yang miring, struk, dan scan dokumen dalam Bahasa Indonesia.',
+    cardSummary: 'Meluruskan foto yang miring, KTP, struk, dan scan dokumen dalam Bahasa Indonesia.',
     isLanguageAlternate: true,
-    title: 'Meluruskan Foto yang Miring Online Gratis | PerspectiveFix',
+    title: 'Cara Meluruskan Foto yang Miring di HP Online Gratis | PerspectiveFix',
     description:
-      'Meluruskan foto yang miring, struk belanja, papan tulis, dan scan dokumen secara online gratis langsung di browser. Tanpa upload server, tanpa watermark, 100% privat.',
+      'Cara meluruskan foto yang miring di HP dan laptop tanpa aplikasi. Luruskan foto KTP, tugas kuliah, struk, dan scan dokumen 100% gratis & privat di browser.',
     appName: 'PerspectiveFix – Pelurus Foto & Dokumen Online',
     appCategory: 'MultimediaApplication',
-    eyebrow: 'Gratis · Privat · Tanpa Upload',
-    h1: 'Meluruskan Foto yang Miring & Scan Dokumen dalam Hitungan Detik',
+    eyebrow: 'Gratis · Privat · Tanpa Aplikasi di HP & PC',
+    h1: 'Cara Meluruskan Foto yang Miring Online Gratis (KTP, Dokumen & Foto)',
     heroLead:
-      'Memotret dokumen, struk, buku, atau papan tulis dari sudut miring? Luruskan gambar secara instan langsung di browser Anda—tanpa aplikasi tambahan, tanpa login, dan tanpa watermark.',
+      'Memotret KTP, tugas kuliah, struk, atau horizon yang miring dari HP? Luruskan gambar otomatis memakai slider Horizon Tilt atau 4 titik sudut langsung di browser—tanpa install aplikasi & tanpa upload server.',
     sampleKey: 'contract',
-    howItWorksHeading: 'Cara Meluruskan Foto yang Miring (4 Langkah)',
+    initialMode: 'corners',
+    howItWorksHeading: 'Cara Meluruskan Foto yang Miring di HP Tanpa Aplikasi',
     howItWorksSubheading:
-      'Kamera yang tidak sejajar membuat tepi dokumen tampak trapesium. Atur keempat sudutnya untuk meratakan gambar.',
+      'Pilih Horizon Tilt untuk putar derajat presisi, atau 4-Corner untuk meratakan dokumen miring dari samping.',
     steps: [
-      { title: 'Unggah atau Tempel Foto', description: 'Pilih file JPG, PNG, WebP, tempel dari clipboard (Ctrl+V), atau coba contoh di bawah.' },
-      { title: 'Tandai 4 Sudut Gambar', description: 'Geser titik TL, TR, BR, dan BL ke pojok dokumen—atau tekan Auto-Snap untuk deteksi otomatis.' },
+      { title: 'Pilih atau Tempel Foto', description: 'Unggah JPG, PNG, WebP dari galeri HP, tempel (Ctrl+V), atau uji dengan contoh gambar.' },
+      { title: 'Auto-Level atau Atur 4 Sudut', description: 'Tekan Auto-Level untuk foto miring, atau geser titik TL, TR, BR, BL ke pojok KTP/kertas.' },
       { title: 'Pilih Filter & Rasio', description: 'Gunakan mode Document, B&W Ink, Whiteboard, atau Photo dengan rasio A4, Letter, maupun Free Aspect.' },
-      { title: 'Simpan Hasil Bersih', description: 'Salin langsung ke clipboard atau unduh file PNG, JPG, dan WebP beresolusi penuh tanpa watermark.' },
+      { title: 'Unduh Hasil Jernih', description: 'Salin atau simpan gambar PNG, JPG, dan WebP beresolusi penuh tanpa watermark.' },
     ],
-    guideHeading: 'Kenapa Foto Dokumen Terlihat Miring dan Cara Meratakannya',
+    guideHeading: 'Cara Meluruskan Foto KTP, Tugas & Dokumen Miring Secara Privat',
     guideParagraphs: [
-      'Saat Anda memotret kertas di meja atau papan tulis dari posisi duduk, sudut pandang kamera menciptakan distorsi perspektif (efek trapesium). Bagian yang dekat terlihat melebar sedangkan bagian jauh mengecil, sehingga teks sulit dibaca.',
-      'Crop biasa hanya memotong pinggiran tanpa meluruskan sudut kertas. PerspectiveFix menghitung transformasi homografi dari 4 titik sudut agar garis miring kembali sejajar dan proporsional seperti hasil mesin scanner—semuanya diproses lokal di perangkat Anda.',
+      'Banyak pengguna mencari cara meluruskan foto yang miring di HP untuk merapikan foto KTP, kartu keluarga, catatan kuliah, atau lembar kerja agar mudah dibaca dan lolos unggahan portal online. Aplikasi scanner pihak ketiga sering memaksa login atau mengunggah berkas sensitif ke cloud.',
+      'PerspectiveFix menghitung transformasi homografi dan rotasi anti-potong langsung di memori browser HP Android, iPhone, maupun laptop Anda—sehingga garis kertas yang tadinya berbentuk trapesium kembali sejajar rapi dengan privasi 100% terjaga.',
     ],
     guideBullets: [
       {
@@ -212,7 +215,157 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
         id: 'usecase-id',
         question: 'Cocok untuk meluruskan gambar apa saja?',
         answer:
-          'Sangat cocok untuk scan dokumen A4, struk belanja, halaman buku kuliah, papan tulis rapat (whiteboard), poster, hingga garis bangunan arsitektur.',
+          'Sangat cocok untuk foto KTP, kartu identitas, scan dokumen A4, struk belanja, halaman buku kuliah, papan tulis rapat (whiteboard), poster, hingga horizon foto pemandangan.',
+      },
+      {
+        id: 'ktp-id',
+        question: 'Apakah aman meluruskan foto KTP atau kartu identitas di sini?',
+        answer:
+          'Aman. Tidak ada gambar yang dikirim ke server atau cloud; semua pemrosesan terjadi 100% lokal di perangkat Anda sehingga data sensitif tetap berada di browser Anda sendiri.',
+      },
+    ],
+  },
+  {
+    slug: 'horizon-straightener',
+    routePath: '/horizon-straightener/',
+    lang: 'en',
+    navLabel: 'Horizon & Angle',
+    navBadge: '-45°..+45°',
+    cardSummary: 'Level tilted horizons and crooked photos in 1 click with an exact degree slider.',
+    title: 'Horizon & Photo Angle Straightener Online Free | PerspectiveFix',
+    description:
+      'Straighten crooked horizons and tilted photos online for free with Auto-Level or a precision -45° to +45° slider. Auto-crops clean edges locally in your browser.',
+    appName: 'PerspectiveFix Horizon Straightener',
+    appCategory: 'MultimediaApplication',
+    eyebrow: 'Horizon Tilt Mode · 1-Click Auto-Level · Natural Photo',
+    h1: 'Level Crooked Horizons & Straighten Tilted Photos in 1 Click',
+    heroLead:
+      'Shot a landscape, portrait, or building photo slightly crooked? Click Auto-Level or drag the -45° to +45° precision angle slider to straighten your image without empty border triangles.',
+    sampleKey: 'architecture',
+    initialMode: 'horizon',
+    howItWorksHeading: 'How to Level a Crooked Photo in Seconds',
+    steps: [
+      { title: 'Open Any Photo', description: 'Drop a JPG, PNG, or WebP shot or paste an image directly from clipboard (Ctrl+V).' },
+      { title: 'Click Auto-Level', description: 'Detect the dominant horizon line automatically in milliseconds, ready for fine adjustments.' },
+      { title: 'Fine-Tune Angle Slider', description: 'Dial in -45.0° to +45.0° in 0.1° increments while auto-inscribed cropping avoids blank margins.' },
+      { title: 'Save Full Quality', description: 'Compare before and after with Split Curtain and download clean PNG, JPG, or WebP.' },
+    ],
+    guideHeading: 'Why Auto-Inscribed Rotation Beats Manual Guessing',
+    guideParagraphs: [
+      'Rotating a tilted photo by 3° or 5° normally leaves ugly triangular gaps along every edge—forcing you into a second manual crop step that cuts off more framing than necessary.',
+      'PerspectiveFix computes the largest aspect-preserving rectangle strictly inside your rotated frame automatically, keeping original natural color in Photo mode while straightening the horizon cleanly.',
+    ],
+    guideBullets: [
+      {
+        title: '0.1° Sub-Degree Control',
+        detail: 'Fine-tune subtle ocean horizons, tabletop shots, and street photography tilt cleanly down to tenths of a degree.',
+      },
+      {
+        title: 'Automatic Zero-Gap Crop',
+        detail: 'Every rotation step continuously inscribes cleanly inside image boundaries so no white or black edge wedges appear.',
+      },
+      {
+        title: 'Switch to 4-Corner Anytime',
+        detail: 'Need to fix both horizon slant and upward lens convergence? Switch to 4-Corner mode in one click.',
+      },
+    ],
+    faqHeading: 'Horizon & rotation straightening FAQ',
+    faqs: [
+      {
+        id: 'hz-auto',
+        question: 'How does 1-click Auto-Level detect tilt automatically?',
+        answer:
+          'Auto-Level analyzes edge orientation projections across the photo to identify the dominant horizontal or vertical tilt angle and levels it cleanly.',
+      },
+      {
+        id: 'hz-borders',
+        question: 'Will rotating a photo leave black or transparent corner gaps?',
+        answer:
+          'No. PerspectiveFix automatically inscribes the rotated crop strictly inside your image boundaries so exported files have full-bleed corners.',
+      },
+      {
+        id: 'hz-range',
+        question: 'What angle range does the Horizon Tilt slider support?',
+        answer:
+          'You can fine-tune angles continuously from -45.0° to +45.0° in 0.1° steps, plus use the 90° rotate button for sideways photos.',
+      },
+      {
+        id: 'hz-privacy',
+        question: 'Are personal photos uploaded to rotate them?',
+        answer:
+          'No. Every rotation and export happens locally in your browser with zero file uploads.',
+      },
+    ],
+  },
+  {
+    slug: 'straighten-id-card',
+    routePath: '/straighten-id-card/',
+    lang: 'en',
+    navLabel: 'ID Cards & Passports',
+    navBadge: '100% Local',
+    cardSummary: 'Straighten driver licenses, passports, and KTP scans with zero server uploads.',
+    title: 'Straighten ID Card, Passport & License Photo Free | PerspectiveFix',
+    description:
+      'Straighten angled ID cards, passports, driver licenses, and KTP photos online for free. 100% private local browser processing—sensitive IDs never leave your device.',
+    appName: 'PerspectiveFix ID Card & Passport Straightener',
+    appCategory: 'UtilitiesApplication',
+    eyebrow: 'ID & Passport Preset · 100% Offline Browser Privacy',
+    h1: 'Straighten ID Cards, Passports & Licenses Privately in Your Browser',
+    heroLead:
+      'Need a crisp, flat front/back photo of a passport, driver license, or national ID for a verification form without trusting random servers? Deskew cards locally in seconds.',
+    sampleKey: 'contract',
+    initialMode: 'corners',
+    howItWorksHeading: 'How to Straighten an ID Card Photo Safely',
+    steps: [
+      { title: 'Drop Your Card Photo', description: 'Place your ID on a plain darker desk surface and open the JPG, PNG, or WebP photo here.' },
+      { title: 'Snap Card Corners', description: 'Drag TL, TR, BR, and BL handles tightly onto the four corners of the ID card or passport page.' },
+      { title: 'Choose Photo or Document', description: 'Use Photo mode to preserve holograms and portrait colors, or Document mode for crisp card text.' },
+      { title: 'Export Clean Scan', description: 'Save clean PNG or JPG ready for KYC verification, banking apps, or travel portals.' },
+    ],
+    guideHeading: 'Why Local-Only Processing Matters for Passports & ID Cards',
+    guideParagraphs: [
+      'Uploading government IDs, driver licenses, or tax cards to cloud image converters exposes sensitive identity numbers and biometric photos to third-party servers.',
+      'PerspectiveFix executes all corner alignment and pixel rectification strictly inside your browser tab—meaning your ID card photo never travels over the internet, making it safe for sensitive verification uploads.',
+    ],
+    guideBullets: [
+      {
+        title: 'Zero Server Transmission',
+        detail: 'Inspect your browser network tab anytime: zero image bytes are ever sent to remote backends.',
+      },
+      {
+        title: 'Preserve Holograms & Portraits',
+        detail: 'Use Natural Photo filter for color IDs or Document mode when portals ask for high-contrast legible serial numbers.',
+      },
+      {
+        title: 'No Watermarks or Distortion',
+        detail: 'Keep Free Aspect or 1:1 / Card proportions cleanly without adding stamps over barcode zones.',
+      },
+    ],
+    faqHeading: 'ID card & passport straightening FAQ',
+    faqs: [
+      {
+        id: 'id-safe',
+        question: 'Is it safe to straighten sensitive passports and IDs here?',
+        answer:
+          'Yes. PerspectiveFix runs entirely inside your local browser memory with no backend servers, accounts, or file uploads.',
+      },
+      {
+        id: 'id-glare',
+        question: 'How do I reduce plastic lamination glare when photographing an ID?',
+        answer:
+          'Turn off camera flash and shoot slightly from the side where overhead glare disappears—PerspectiveFix will flatten the angled shot cleanly afterward.',
+      },
+      {
+        id: 'id-mode',
+        question: 'Should I use Photo mode or Document mode for an ID card?',
+        answer:
+          'Choose Photo mode if the verification portal requires natural skin tones and security holograms, or Document mode for high-contrast black-and-white scans.',
+      },
+      {
+        id: 'id-aspect',
+        question: 'Which aspect ratio works best for ID cards and credit cards?',
+        answer:
+          'Select Free Aspect after placing the four corner handles cleanly on the outer border of the card to retain natural rectangular card proportions.',
       },
     ],
   },

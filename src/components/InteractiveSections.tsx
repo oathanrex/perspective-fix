@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   ArrowRight,
-  ChevronDown,
   Codepen,
   Coffee,
   ExternalLink,
@@ -30,13 +29,6 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
   onSelectSpecimen,
   route,
 }) => {
-  const defaultFaqId = route.faqs[0]?.id ?? '';
-  const [openFaqId, setOpenFaqId] = useState<string>(defaultFaqId);
-
-  useEffect(() => {
-    setOpenFaqId(route.faqs[0]?.id ?? '');
-  }, [route.routePath, route.faqs]);
-
   const isId = route.lang === 'id';
   const baseUrl = import.meta.env.BASE_URL;
 
@@ -264,8 +256,8 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
           </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {PERSPECTIVE_ROUTES.map((item) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {PERSPECTIVE_ROUTES.filter((item) => !item.isLanguageAlternate).map((item) => {
             const isActive = item.routePath === route.routePath;
             return (
               <a
@@ -303,8 +295,8 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
         </div>
       </section>
 
-      {/* Clean FAQ Accordion — ALL answers stay mounted in DOM for static HTML crawlers */}
-      <section id="faq" aria-labelledby="faq-heading" className="max-w-3xl mx-auto pt-4">
+      {/* Full-DOM FAQ Section — all answers visible in DOM & accessibility tree for crawlers & zero click friction */}
+      <section id="faq" aria-labelledby="faq-heading" className="max-w-4xl mx-auto pt-4">
         <div className="text-center mb-6">
           <h2
             id="faq-heading"
@@ -314,49 +306,22 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
           </h2>
         </div>
 
-        <div className="rounded-2xl border border-border/70 bg-surface divide-y divide-border/60 overflow-hidden shadow-xs">
-          {route.faqs.map((item) => {
-            const isOpen = openFaqId === item.id;
-            const panelId = `faq-panel-${item.id}`;
-            const btnId = `faq-btn-${item.id}`;
-            return (
-              <div key={item.id}>
-                <h3>
-                  <button
-                    id={btnId}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
-                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-well/50 transition-colors cursor-pointer"
-                  >
-                    <span className="text-sm font-medium text-foreground">
-                      {item.question}
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-muted shrink-0 transition-transform duration-150 ${
-                        isOpen ? 'rotate-180 text-primary' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {route.faqs.map((item) => (
+            <article
+              key={item.id}
+              className="p-5 rounded-2xl border border-border/70 bg-surface shadow-xs flex flex-col justify-between"
+            >
+              <div>
+                <h3 className="text-sm font-semibold text-foreground leading-snug">
+                  {item.question}
                 </h3>
-                <div
-                  id={panelId}
-                  role="region"
-                  aria-labelledby={btnId}
-                  hidden={!isOpen}
-                  className={
-                    isOpen
-                      ? 'px-5 pb-4 text-xs sm:text-sm text-muted leading-relaxed'
-                      : 'hidden px-5 pb-4 text-xs sm:text-sm text-muted leading-relaxed'
-                  }
-                >
+                <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
                   {item.answer}
-                </div>
+                </p>
               </div>
-            );
-          })}
+            </article>
+          ))}
         </div>
       </section>
 

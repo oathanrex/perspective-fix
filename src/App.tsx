@@ -223,6 +223,7 @@ export default function App({ initialPath }: AppProps = {}) {
           actionRef={workbenchRef}
           onRecordExport={handleRecordExport}
           initialSpecimen={route.sampleKey}
+          initialMode={route.initialMode ?? 'corners'}
         />
 
         <InteractiveSections onSelectSpecimen={handleSelectSpecimen} route={route} />

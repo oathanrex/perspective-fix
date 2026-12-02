@@ -756,3 +756,159 @@ export function autoDetectDocumentCorners(buf: RawPixelBuffer): Quad {
 
   return ordered;
 }
+
+/**
+ * Computes the maximal aspect-preserving normalized crop quad [TL, TR, BR, BL]
+ * inside [0..1] x [0..1] for a given horizon straightening angle (in degrees, [-45, 45]).
+ */
+export function computeRotatedCropQuad(
+  width: number,
+  height: number,
+  angleDeg: number
+): Quad {
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+  const clampedAngle = clamp(angleDeg, -45, 45);
+  if (Math.abs(clampedAngle) < 0.01) {
+    return [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+      { x: 0, y: 1 },
+    ];
+  }
+
+  const rad = (clampedAngle * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const absCos = Math.abs(cos);
+  const absSin = Math.abs(sin);
+
+  const scaleX = safeW / (safeW * absCos + safeH * absSin);
+  const scaleY = safeH / (safeW * absSin + safeH * absCos);
+  const k = Math.min(scaleX, scaleY);
+
+  const hw = (safeW * k) / 2;
+  const hh = (safeH * k) / 2;
+  const cx = safeW / 2;
+  const cy = safeH / 2;
+
+  const toNorm = (lx: number, ly: number): Point => ({
+    x: clamp((cx + lx * cos - ly * sin) / safeW, 0, 1),
+    y: clamp((cy + lx * sin + ly * cos) / safeH, 0, 1),
+  });
+
+  return [
+    toNorm(-hw, -hh),
+    toNorm(hw, -hh),
+    toNorm(hw, hh),
+    toNorm(-hw, hh),
+  ];
+}
+
+/**
+ * Estimates dominant horizon/document tilt angle in degrees within [-25, 25]
+ * using folded Sobel edge orientations weighted by gradient magnitude.
+ */
+export function autoDetectHorizonAngle(buf: RawPixelBuffer): number {
+  const { width, height, data } = buf;
+  if (width < 16 || height < 16) return 0;
+
+  const maxSide = 140;
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  const sw = Math.max(16, Math.round(width * scale));
+  const sh = Math.max(16, Math.round(height * scale));
+  const lum = new Float32Array(sw * sh);
+
+  for (let y = 0; y < sh; y++) {
+    const sy = Math.min(height - 1, Math.floor((y / sh) * height));
+    for (let x = 0; x < sw; x++) {
+      const sx = Math.min(width - 1, Math.floor((x / sw) * width));
+      const idx = (sy * width + sx) * 4;
+      lum[y * sw + x] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+    }
+  }
+
+  // Extract strong Sobel edge pixels cleanly (subsampled sparse set makes Radon scoring <2ms)
+  const cx = sw / 2;
+  const cy = sh / 2;
+  const pts: { dx: number; dy: number; w: number }[] = [];
+
+  for (let y = 2; y < sh - 2; y++) {
+    for (let x = 2; x < sw - 2; x++) {
+      const tl = lum[(y - 1) * sw + (x - 1)];
+      const tc = lum[(y - 1) * sw + x];
+      const tr = lum[(y - 1) * sw + (x + 1)];
+      const ml = lum[y * sw + (x - 1)];
+      const mr = lum[y * sw + (x + 1)];
+      const bl = lum[(y + 1) * sw + (x - 1)];
+      const bc = lum[(y + 1) * sw + x];
+      const br = lum[(y + 1) * sw + (x + 1)];
+      const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+      const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+      const mag = Math.hypot(gx, gy);
+      if (mag > 45) {
+        pts.push({ dx: x - cx, dy: y - cy, w: mag });
+      }
+    }
+  }
+
+  if (pts.length < 12) return 0;
+
+  // Keep up to top ~900 strongest edge points for deterministic speed on textured photos
+  if (pts.length > 900) {
+    pts.sort((a, b) => b.w - a.w);
+    pts.length = 900;
+  }
+
+  const diag = Math.ceil(Math.hypot(sw, sh));
+  const offset = diag;
+  const binsLen = diag * 2 + 4;
+  const projH = new Float32Array(binsLen);
+  const projV = new Float32Array(binsLen);
+
+  const scoreAngle = (deg: number): number => {
+    projH.fill(0);
+    projV.fill(0);
+    const rad = (deg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const t = Math.round(p.dy * cos - p.dx * sin) + offset;
+      const s = Math.round(p.dx * cos + p.dy * sin) + offset;
+      if (t >= 0 && t < binsLen) projH[t] += p.w;
+      if (s >= 0 && s < binsLen) projV[s] += p.w;
+    }
+    let energy = 0;
+    for (let i = 0; i < binsLen; i++) {
+      const hVal = projH[i];
+      const vVal = projV[i];
+      energy += hVal * hVal + vVal * vVal;
+    }
+    return energy;
+  };
+
+  let bestDeg = 0;
+  let bestEnergy = -1;
+  for (let deg = -20; deg <= 20; deg += 0.5) {
+    const e = scoreAngle(deg);
+    if (e > bestEnergy) {
+      bestEnergy = e;
+      bestDeg = deg;
+    }
+  }
+
+  // Fine refinement at 0.1 deg steps around best coarse angle
+  let refinedDeg = bestDeg;
+  for (let deg = bestDeg - 0.8; deg <= bestDeg + 0.8; deg += 0.1) {
+    const clamped = clamp(deg, -25, 25);
+    const e = scoreAngle(clamped);
+    if (e > bestEnergy) {
+      bestEnergy = e;
+      refinedDeg = clamped;
+    }
+  }
+
+  return Math.round(refinedDeg * 10) / 10;
+}

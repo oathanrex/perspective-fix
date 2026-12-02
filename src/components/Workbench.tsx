@@ -20,8 +20,10 @@ import {
   CORNER_SHORT_LABELS,
   PERSPECTIVE_LIMITS,
   autoDetectDocumentCorners,
+  autoDetectHorizonAngle,
   calculateDimensionsFromNormalized,
   clamp,
+  computeRotatedCropQuad,
   computeSkewAngleDegrees,
   getDefaultNormalizedCorners,
   orderQuadCorners,
@@ -57,6 +59,7 @@ interface WorkbenchProps {
   onRecordExport: (entry: RecentScanItem) => void;
   actionRef: React.MutableRefObject<WorkbenchActionRef | null>;
   initialSpecimen?: SampleSpecimenKey;
+  initialMode?: 'corners' | 'horizon';
 }
 
 interface LoadedSource {
@@ -203,6 +206,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
   onRecordExport,
   actionRef,
   initialSpecimen = 'receipt',
+  initialMode = 'corners',
 }) => {
   const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -214,6 +218,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
 
   const [source, setSource] = useState<LoadedSource | null>(null);
   const [activeSample, setActiveSample] = useState<SampleSpecimenKey>(initialSpecimen);
+  const [alignMode, setAlignMode] = useState<'corners' | 'horizon'>(initialMode);
+  const [horizonAngle, setHorizonAngle] = useState<number>(0);
   const [corners, setCorners] = useState<Quad>(() => getDefaultNormalizedCorners());
   const [aspectPreset, setAspectPreset] = useState<AspectPreset>('receipt');
   const [scanFilter, setScanFilter] = useState<ScanFilter>('document');
@@ -264,11 +270,23 @@ export const Workbench: React.FC<WorkbenchProps> = ({
       sampleKey: key,
     });
     setActiveSample(key);
-    setCorners(rendered.meta.trueCorners);
-    setAspectPreset(rendered.meta.recommendedPreset);
+    if (initialMode === 'horizon') {
+      const autoDeg = autoDetectHorizonAngle(rendered.buffer);
+      setHorizonAngle(autoDeg);
+      setCorners(computeRotatedCropQuad(rendered.buffer.width, rendered.buffer.height, autoDeg));
+      setAspectPreset('auto');
+    } else {
+      setHorizonAngle(0);
+      setCorners(rendered.meta.trueCorners);
+      setAspectPreset(rendered.meta.recommendedPreset);
+    }
     setScanFilter(rendered.meta.recommendedFilter);
     setErrorMessage(null);
-  }, []);
+  }, [initialMode]);
+
+  useEffect(() => {
+    setAlignMode(initialMode);
+  }, [initialMode]);
 
   useEffect(() => {
     loadSampleSpecimen(initialSpecimen);
@@ -479,9 +497,15 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             dataUrl,
           });
 
-          // Auto detect corners
-          const detected = autoDetectDocumentCorners(rawBuffer);
-          setCorners(detected);
+          if (alignMode === 'horizon') {
+            const autoDeg = autoDetectHorizonAngle(rawBuffer);
+            setHorizonAngle(autoDeg);
+            setCorners(computeRotatedCropQuad(w, h, autoDeg));
+            setAspectPreset('auto');
+          } else {
+            const detected = autoDetectDocumentCorners(rawBuffer);
+            setCorners(detected);
+          }
           setErrorMessage(null);
           showToast(`Loaded ${file.name}`);
         } catch {
@@ -501,9 +525,36 @@ export const Workbench: React.FC<WorkbenchProps> = ({
     [showToast]
   );
 
+  // Apply Horizon Tilt Angle
+  const handleHorizonAngleChange = useCallback(
+    (nextAngle: number) => {
+      if (!source) return;
+      const clamped = Math.round(clamp(nextAngle, -45, 45) * 10) / 10;
+      setAlignMode('horizon');
+      setHorizonAngle(clamped);
+      setAspectPreset('auto');
+      setCorners(computeRotatedCropQuad(source.width, source.height, clamped));
+      setErrorMessage(null);
+    },
+    [source]
+  );
+
+  // Auto-Level Horizon
+  const handleAutoLevel = useCallback(() => {
+    if (!source) return;
+    const detectedDeg = autoDetectHorizonAngle(source.buffer);
+    setAlignMode('horizon');
+    setHorizonAngle(detectedDeg);
+    setAspectPreset('auto');
+    setCorners(computeRotatedCropQuad(source.width, source.height, detectedDeg));
+    setErrorMessage(null);
+    showToast(`Auto-leveled at ${detectedDeg >= 0 ? '+' : ''}${detectedDeg.toFixed(1)}°`);
+  }, [source, showToast]);
+
   // Auto Snap
   const handleAutoSnap = useCallback(() => {
     if (!source) return;
+    setAlignMode('corners');
     const detected = autoDetectDocumentCorners(source.buffer);
     setCorners(detected);
     showToast('Auto-snapped to document edges');
@@ -512,10 +563,17 @@ export const Workbench: React.FC<WorkbenchProps> = ({
   // Reset or Untangle
   const handleResetOrUntangle = useCallback(() => {
     if (!source) return;
+    if (alignMode === 'horizon') {
+      setHorizonAngle(0);
+      setCorners(computeRotatedCropQuad(source.width, source.height, 0));
+      setErrorMessage(null);
+      showToast('Reset horizon angle to 0.0°');
+      return;
+    }
     setCorners(getDefaultNormalizedCorners());
     setErrorMessage(null);
     showToast('Reset corners to standard quad');
-  }, [source, showToast]);
+  }, [alignMode, source, showToast]);
 
   // Rotate 90 CW
   const handleRotate90CW = useCallback(() => {
@@ -1028,7 +1086,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
         <div
           role="group"
           aria-label="View mode"
-          className="inline-flex rounded-full border border-border/80 p-1 bg-surface shadow-2xs self-start"
+          className="inline-flex flex-wrap rounded-2xl sm:rounded-full border border-border/80 p-1 bg-surface shadow-2xs self-start max-w-full"
         >
           <button
             type="button"
@@ -1118,8 +1176,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({
       <div className="rounded-2xl border border-border/80 bg-surface shadow-md overflow-hidden flex flex-col">
         {/* Unified Google-Style Action Bar */}
         <div className="px-4 py-3 border-b border-border/70 bg-surface/95 flex flex-wrap items-center justify-between gap-3">
-          {/* Left Actions: Upload & Auto-Snap */}
-          <div className="flex items-center gap-2">
+          {/* Left Actions: Mode Switch + Auto-Level / Auto-Snap */}
+          <div className="flex flex-wrap items-center gap-2">
             <input
               id={fileInputId}
               ref={fileInputRef}
@@ -1134,30 +1192,95 @@ export const Workbench: React.FC<WorkbenchProps> = ({
               }}
             />
 
-            <Button
-              tone="quiet"
-              onClick={() => fileInputRef.current?.click()}
-              title="Upload new image"
-              className="min-h-9 px-3.5 text-xs rounded-full font-medium"
+            <div
+              role="group"
+              aria-label="Straightening mode"
+              className="inline-flex rounded-full border border-border/80 bg-well/70 p-0.5"
             >
-              <ImagePlus className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span>Upload Photo</span>
-            </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAlignMode('corners');
+                  if (source) {
+                    const spec = SAMPLE_SPECIMENS.find((s) => s.key === source.sampleKey);
+                    if (spec) {
+                      setCorners(spec.trueCorners);
+                      setAspectPreset(spec.recommendedPreset);
+                    }
+                  }
+                }}
+                aria-pressed={alignMode === 'corners'}
+                className={`min-h-8 px-3 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                  alignMode === 'corners'
+                    ? 'bg-surface text-foreground shadow-2xs font-semibold'
+                    : 'text-muted hover:text-foreground'
+                }`}
+              >
+                4-Corner
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (alignMode !== 'horizon') {
+                    handleAutoLevel();
+                  }
+                }}
+                aria-pressed={alignMode === 'horizon'}
+                className={`min-h-8 px-3 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                  alignMode === 'horizon'
+                    ? 'bg-surface text-foreground shadow-2xs font-semibold'
+                    : 'text-muted hover:text-foreground'
+                }`}
+              >
+                Horizon Tilt
+              </button>
+            </div>
 
-            <Button
-              tone="quiet"
-              onClick={handleAutoSnap}
-              title="Automatically detect document borders"
-              className="min-h-9 px-3.5 text-xs rounded-full font-medium"
-            >
-              <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span>Auto-Snap</span>
-            </Button>
+            {alignMode === 'horizon' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  tone="quiet"
+                  onClick={handleAutoLevel}
+                  title="Automatically level tilted horizon"
+                  className="min-h-9 px-3 text-xs rounded-full font-medium"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  <span>Auto-Level</span>
+                </Button>
+
+                <label className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-well/60 px-3 py-1.5 text-xs">
+                  <span className="font-mono text-[11px] font-semibold text-foreground w-11 text-right tabular-nums">
+                    {horizonAngle >= 0 ? '+' : ''}
+                    {horizonAngle.toFixed(1)}°
+                  </span>
+                  <input
+                    type="range"
+                    min={-45}
+                    max={45}
+                    step={0.1}
+                    value={horizonAngle}
+                    aria-label="Horizon straighten angle"
+                    onChange={(e) => handleHorizonAngleChange(Number(e.target.value))}
+                    className="w-24 sm:w-32 accent-primary cursor-pointer"
+                  />
+                </label>
+              </div>
+            ) : (
+              <Button
+                tone="quiet"
+                onClick={handleAutoSnap}
+                title="Automatically detect document borders"
+                className="min-h-9 px-3.5 text-xs rounded-full font-medium"
+              >
+                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+                <span>Auto-Snap</span>
+              </Button>
+            )}
 
             <Button
               tone="quiet"
               onClick={handleResetOrUntangle}
-              title="Reset corners (R)"
+              title={alignMode === 'horizon' ? 'Reset angle to 0.0° (R)' : 'Reset corners (R)'}
               className="min-h-9 w-9 px-0 rounded-full text-muted hover:text-foreground"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1170,6 +1293,17 @@ export const Workbench: React.FC<WorkbenchProps> = ({
               className="min-h-9 w-9 px-0 rounded-full text-muted hover:text-foreground"
             >
               <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+            </Button>
+
+            <Button
+              tone="quiet"
+              onClick={() => fileInputRef.current?.click()}
+              title="Upload new image"
+              className="min-h-9 w-9 sm:w-auto px-0 sm:px-3 text-xs rounded-full font-medium"
+              aria-label="Open photo file"
+            >
+              <ImagePlus className="w-4 h-4 text-primary" aria-hidden="true" />
+              <span className="hidden sm:inline">Upload</span>
             </Button>
           </div>
 

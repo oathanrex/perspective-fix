@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   applyScanFilterBuffer,
   autoDetectDocumentCorners,
+  autoDetectHorizonAngle,
   calculateDimensionsFromNormalized,
   computeHomography,
+  computeRotatedCropQuad,
   computeSkewAngleDegrees,
   getDefaultNormalizedCorners,
   isValidQuad,
@@ -192,4 +194,45 @@ test('saveRecentScan prepends new scan, deduplicates and enforces max history li
   list = saveRecentScan(list, updatedItem);
   assert.equal(list.length, 1);
   assert.equal(list[0].id, 'scan_2');
+});
+
+test('computeRotatedCropQuad stays strictly inside [0,1] bounds and detects exact tilt ratio', () => {
+  const identity = computeRotatedCropQuad(1200, 800, 0);
+  assert.deepEqual(identity, [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+    { x: 0, y: 1 },
+  ]);
+
+  const tilted = computeRotatedCropQuad(1200, 800, 8.5);
+  for (const pt of tilted) {
+    assert.ok(pt.x >= 0 && pt.x <= 1, `x out of bounds: ${pt.x}`);
+    assert.ok(pt.y >= 0 && pt.y <= 1, `y out of bounds: ${pt.y}`);
+  }
+  const measured = computeSkewAngleDegrees(tilted, 1200, 800);
+  assert.ok(Math.abs(measured - 8.5) < 0.25, `Expected ~8.5 deg, got ${measured}`);
+});
+
+test('autoDetectHorizonAngle detects dominant 6-degree tilted horizon cleanly', () => {
+  const w = 180;
+  const h = 140;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const rad = (6 * Math.PI) / 180;
+  const slope = Math.tan(rad);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const horizonY = h * 0.5 + (x - w * 0.5) * slope;
+      const v = y >= horizonY ? 225 : 40;
+      const idx = (y * w + x) * 4;
+      data[idx] = v;
+      data[idx + 1] = v;
+      data[idx + 2] = v;
+      data[idx + 3] = 255;
+    }
+  }
+
+  const detected = autoDetectHorizonAngle({ width: w, height: h, data });
+  assert.ok(Math.abs(detected - 6.0) <= 1.0, `Expected ~6.0 deg, got ${detected}`);
 });
