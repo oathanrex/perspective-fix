@@ -288,7 +288,7 @@ function drawFlatSubject(key: SampleSpecimenKey): HTMLCanvasElement {
     ctx.fillText('Sprint Acceptance Targets:', 60, 360);
     ctx.font = '500 21px sans-serif';
     ctx.fillStyle = '#059669';
-    ctx.fillText('✓ Sub-50ms Web Worker live preview during corner drag', 76, 408);
+    ctx.fillText('✓ Instant local browser preview during corner drag', 76, 408);
     ctx.fillStyle = '#0284c7';
     ctx.fillText('✓ Adaptive shadow removal keeps coloured marker ink crisp', 76, 452);
     ctx.fillStyle = '#b45309';

@@ -56,6 +56,7 @@ export interface WorkbenchActionRef {
 interface WorkbenchProps {
   onRecordExport: (entry: RecentScanItem) => void;
   actionRef: React.MutableRefObject<WorkbenchActionRef | null>;
+  initialSpecimen?: SampleSpecimenKey;
 }
 
 interface LoadedSource {
@@ -198,7 +199,11 @@ const CornerReticle: React.FC<CornerReticleProps> = ({
   );
 };
 
-export const Workbench: React.FC<WorkbenchProps> = ({ onRecordExport, actionRef }) => {
+export const Workbench: React.FC<WorkbenchProps> = ({
+  onRecordExport,
+  actionRef,
+  initialSpecimen = 'receipt',
+}) => {
   const fileInputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const srcCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -208,7 +213,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({ onRecordExport, actionRef 
   const loupeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [source, setSource] = useState<LoadedSource | null>(null);
-  const [activeSample, setActiveSample] = useState<SampleSpecimenKey>('receipt');
+  const [activeSample, setActiveSample] = useState<SampleSpecimenKey>(initialSpecimen);
   const [corners, setCorners] = useState<Quad>(() => getDefaultNormalizedCorners());
   const [aspectPreset, setAspectPreset] = useState<AspectPreset>('receipt');
   const [scanFilter, setScanFilter] = useState<ScanFilter>('document');
@@ -266,8 +271,8 @@ export const Workbench: React.FC<WorkbenchProps> = ({ onRecordExport, actionRef 
   }, []);
 
   useEffect(() => {
-    loadSampleSpecimen('receipt');
-  }, [loadSampleSpecimen]);
+    loadSampleSpecimen(initialSpecimen);
+  }, [initialSpecimen, loadSampleSpecimen]);
 
   // Draw source image onto canvas elements
   useEffect(() => {

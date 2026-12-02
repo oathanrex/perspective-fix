@@ -18,6 +18,7 @@ interface HeaderProps {
   recentCount: number;
   onOpenHistory: () => void;
   onOpenShortcuts: () => void;
+  lang?: 'en' | 'id';
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -26,29 +27,53 @@ export const Header: React.FC<HeaderProps> = ({
   recentCount,
   onOpenHistory,
   onOpenShortcuts,
+  lang = 'en',
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const altLangHref =
+    lang === 'id' ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}id/`;
+  const altLangLabel = lang === 'id' ? 'English' : 'Indonesia';
+  const navLabels =
+    lang === 'id'
+      ? {
+          editor: 'Editor',
+          features: 'Fitur',
+          faq: 'FAQ',
+          suite: 'Semua Alat',
+          support: 'Dukung',
+          recent: 'Riwayat',
+          shortcuts: 'Pintasan Keyboard (?)',
+        }
+      : {
+          editor: 'Editor',
+          features: 'Features',
+          faq: 'FAQ',
+          suite: 'Full Suite',
+          support: 'Support',
+          recent: 'Recent',
+          shortcuts: 'Keyboard Shortcuts (?)',
+        };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-surface/85 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 h-15 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand Area */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <a
             href="#workbench"
-            className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-xl"
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-xl"
           >
             <img
               src={`${import.meta.env.BASE_URL}perspectivefix-mark.svg`}
               alt=""
               aria-hidden="true"
-              className="w-9 h-9 shrink-0 transition-transform hover:scale-105"
+              className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform hover:scale-105"
             />
-            <div className="flex flex-col">
-              <span className="text-base font-semibold tracking-tight text-foreground leading-tight">
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm sm:text-base font-semibold tracking-tight text-foreground leading-tight truncate">
                 PerspectiveFix
               </span>
-              <span className="text-[11px] text-muted font-normal leading-tight">
+              <span className="hidden sm:block text-[11px] text-muted font-normal leading-tight truncate">
                 Document &amp; Photo Lens
               </span>
             </div>
@@ -58,25 +83,31 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Center Navigation Links: Google Clean */}
         <nav
           aria-label="Navigation"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-muted"
+          className="hidden md:flex items-center gap-5 text-sm font-medium text-muted"
         >
           <a
             href="#workbench"
             className="hover:text-foreground transition-colors"
           >
-            Editor
+            {navLabels.editor}
           </a>
           <a
             href="#features"
             className="hover:text-foreground transition-colors"
           >
-            Features
+            {navLabels.features}
           </a>
           <a
             href="#faq"
             className="hover:text-foreground transition-colors"
           >
-            FAQ
+            {navLabels.faq}
+          </a>
+          <a
+            href={altLangHref}
+            className="inline-flex items-center rounded-full border border-border/80 bg-surface px-2.5 py-0.5 text-xs font-semibold text-foreground hover:border-primary/60 hover:text-primary transition-colors"
+          >
+            {altLangLabel}
           </a>
           <a
             href="https://perspectivefix.app"
@@ -84,21 +115,21 @@ export const Header: React.FC<HeaderProps> = ({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 hover:text-foreground transition-colors text-xs"
           >
-            <span>Full Suite</span>
+            <span>{navLabels.suite}</span>
             <ExternalLink className="w-3 h-3 text-muted" aria-hidden="true" />
           </a>
         </nav>
 
         {/* Right Tools Area */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <a
             href="https://www.buymeacoffee.com/oathanrex"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-2.5 sm:px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            <Coffee className="h-4 w-4" aria-hidden="true" />
-            <span>Support</span>
+            <Coffee className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{navLabels.support}</span>
           </a>
 
           {/* Recent Scans Drawer Trigger */}
@@ -224,6 +255,16 @@ export const Header: React.FC<HeaderProps> = ({
             className="min-h-10 flex items-center px-3 rounded-lg text-foreground hover:bg-well"
           >
             FAQ
+          </a>
+          <a
+            href={altLangHref}
+            onClick={() => setMobileMenuOpen(false)}
+            className="min-h-10 flex items-center justify-between px-3 rounded-lg text-foreground hover:bg-well"
+          >
+            <span>{lang === 'id' ? 'Switch to English' : 'Versi Bahasa Indonesia'}</span>
+            <span className="text-[11px] font-mono text-primary font-semibold">
+              {lang === 'id' ? 'EN' : 'ID'}
+            </span>
           </a>
           <a
             href="https://perspectivefix.app"

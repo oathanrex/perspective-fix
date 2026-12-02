@@ -12,10 +12,14 @@ import {
   type RecentScanItem,
 } from './utils/history';
 import type { SampleSpecimenKey } from './utils/samples';
+import { resolveRouteConfig } from './routes';
 
 const THEME_STORAGE_KEY = 'pfx_theme_v2';
 
 function readInitialTheme(): 'light' | 'dark' {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return 'light';
+  }
   try {
     const attr = document.documentElement.getAttribute('data-theme');
     if (attr === 'dark' || attr === 'light') return attr;
@@ -27,7 +31,16 @@ function readInitialTheme(): 'light' | 'dark' {
   }
 }
 
-export default function App() {
+export interface AppProps {
+  initialPath?: string;
+}
+
+export default function App({ initialPath }: AppProps = {}) {
+  const activePath =
+    initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+  const route = resolveRouteConfig(activePath);
+  const isId = route.lang === 'id';
+
   const [theme, setTheme] = useState<'light' | 'dark'>(readInitialTheme);
   const [recentScans, setRecentScans] = useState<RecentScanItem[]>(() => loadRecentScans());
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -107,6 +120,7 @@ export default function App() {
         recentCount={recentScans.length}
         onOpenHistory={() => setIsHistoryOpen(true)}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        lang={route.lang}
       />
 
       <main
@@ -142,23 +156,19 @@ export default function App() {
       >
         <div className="mx-auto mb-8 max-w-5xl text-center sm:mb-10">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            Free · Private · No uploads
+            {route.eyebrow}
           </p>
           <h1 className="mx-auto max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[3.25rem]">
-            Straighten Photos &amp; Document Scans in Seconds
+            {route.h1}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
-            Ever snapped a quick photo of a document or a whiteboard only to find
-            it&apos;s crooked or hard to read? PerspectiveFix is here to help you
-            straighten those skewed images instantly, right in your browser. No
-            software to install, no accounts to create—just a simple, private way
-            to fix tiled photos.
+            {route.heroLead}
           </p>
           <input
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            aria-label="Choose an image to straighten"
+            aria-label={isId ? 'Pilih gambar untuk diluruskan' : 'Choose an image to straighten'}
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -169,7 +179,11 @@ export default function App() {
           <div
             role="button"
             tabIndex={0}
-            aria-label="Drop an image here or choose a file to upload"
+            aria-label={
+              isId
+                ? 'Letakkan gambar di sini atau klik untuk memilih file'
+                : 'Drop an image here or choose a file to upload'
+            }
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -188,14 +202,18 @@ export default function App() {
             </span>
             <span>
               <span className="block text-sm font-semibold text-foreground sm:text-base">
-                Drop your image here or click to upload
+                {isId
+                  ? 'Letakkan foto di sini atau klik untuk unggah'
+                  : 'Drop your image here or click to upload'}
               </span>
               <span className="mt-1.5 block text-xs text-muted sm:text-sm">
-                Supports JPG, PNG, WebP · Paste from clipboard (Ctrl+V)
+                {isId
+                  ? 'Mendukung JPG, PNG, WebP · Tempel dari clipboard (Ctrl+V)'
+                  : 'Supports JPG, PNG, WebP · Paste from clipboard (Ctrl+V)'}
               </span>
               {isDraggingImage && (
                 <span className="mt-2 block text-xs font-semibold text-primary" aria-live="polite">
-                  Drop the image to open it
+                  {isId ? 'Lepaskan gambar untuk membuka' : 'Drop the image to open it'}
                 </span>
               )}
             </span>
@@ -204,9 +222,10 @@ export default function App() {
         <Workbench
           actionRef={workbenchRef}
           onRecordExport={handleRecordExport}
+          initialSpecimen={route.sampleKey}
         />
 
-        <InteractiveSections onSelectSpecimen={handleSelectSpecimen} />
+        <InteractiveSections onSelectSpecimen={handleSelectSpecimen} route={route} />
       </main>
 
       <HistoryDrawer

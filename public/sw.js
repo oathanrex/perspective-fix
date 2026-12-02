@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perspectivefix-shell-v1';
+const CACHE_NAME = 'perspectivefix-shell-v2';
 const APP_ROOT = new URL('./', self.registration.scope);
 const APP_SHELL = [
   APP_ROOT.href,
@@ -56,12 +56,12 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            void caches.open(CACHE_NAME).then((cache) => cache.put(APP_ROOT.href, copy));
+            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return response;
         })
         .catch(async () => {
-          const cachedPage = await caches.match(APP_ROOT.href);
+          const cachedPage = (await caches.match(request)) || (await caches.match(APP_ROOT.href));
           return cachedPage || Response.error();
         })
     );
