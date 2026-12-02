@@ -289,8 +289,8 @@ export const InteractiveSections: React.FC<InteractiveSectionsProps> = ({
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-muted line-clamp-1">
-                    {item.description}
+                  <p className="mt-1 text-xs text-muted line-clamp-2">
+                    {item.cardSummary}
                   </p>
                 </div>
                 <ArrowRight

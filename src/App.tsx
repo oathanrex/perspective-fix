@@ -154,14 +154,14 @@ export default function App({ initialPath }: AppProps = {}) {
         }}
         className="mx-auto w-full max-w-[90rem] px-4 sm:px-6 flex-1 py-4 sm:py-6"
       >
-        <div className="mx-auto mb-8 max-w-5xl text-center sm:mb-10">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+        <div className="mx-auto mb-5 max-w-4xl text-center sm:mb-6">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
             {route.eyebrow}
           </p>
-          <h1 className="mx-auto max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[3.25rem]">
+          <h1 className="mx-auto max-w-4xl text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
             {route.h1}
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
+          <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed text-muted">
             {route.heroLead}
           </p>
           <input
@@ -191,28 +191,28 @@ export default function App({ initialPath }: AppProps = {}) {
                 fileInputRef.current?.click();
               }
             }}
-            className={`mx-auto mt-6 flex min-h-36 w-full max-w-3xl cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-40 sm:gap-4 sm:p-8 ${
+            className={`mx-auto mt-4 flex w-full max-w-3xl cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:gap-3 sm:px-5 sm:py-3 sm:text-left ${
               isDraggingImage
                 ? 'border-primary bg-primary/5 shadow-md ring-4 ring-primary/10'
-                : 'border-border/80 bg-surface hover:border-primary/60 hover:bg-well hover:shadow-sm'
+                : 'border-border/80 bg-surface hover:border-primary/60 hover:bg-well hover:shadow-xs'
             }`}
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <UploadCloud className="h-6 w-6" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <UploadCloud className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span>
-              <span className="block text-sm font-semibold text-foreground sm:text-base">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">
                 {isId
                   ? 'Letakkan foto di sini atau klik untuk unggah'
                   : 'Drop your image here or click to upload'}
               </span>
-              <span className="mt-1.5 block text-xs text-muted sm:text-sm">
+              <span className="block text-xs text-muted">
                 {isId
                   ? 'Mendukung JPG, PNG, WebP · Tempel dari clipboard (Ctrl+V)'
                   : 'Supports JPG, PNG, WebP · Paste from clipboard (Ctrl+V)'}
               </span>
               {isDraggingImage && (
-                <span className="mt-2 block text-xs font-semibold text-primary" aria-live="polite">
+                <span className="mt-1 block text-xs font-semibold text-primary" aria-live="polite">
                   {isId ? 'Lepaskan gambar untuk membuka' : 'Drop the image to open it'}
                 </span>
               )}

@@ -17,6 +17,7 @@ export interface PerspectiveRouteConfig {
   lang: 'en' | 'id';
   navLabel: string;
   navBadge?: string;
+  cardSummary: string;
   title: string;
   description: string;
   appName: string;
@@ -44,15 +45,16 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     routePath: '/',
     lang: 'en',
     navLabel: 'Image Straightener',
-    title: 'Straighten Image & Photo Online Free – Flatten Skewed Scans | PerspectiveFix',
+    cardSummary: 'Straighten tilted photos, screenshots, and everyday scans cleanly.',
+    title: 'Straighten Image Online Free | PerspectiveFix',
     description:
-      'Straighten tilted photos, skewed document scans, receipts, and whiteboards online for free. 100% browser-based image flattener with zero uploads and no watermarks.',
+      'Straighten tilted photos, flatten skewed document scans, and deskew whiteboards online for free. Drag 4 corners or Auto-Snap directly in your browser—zero uploads.',
     appName: 'PerspectiveFix Online Image Straightener',
     appCategory: 'MultimediaApplication',
     eyebrow: 'Free · Private · No uploads',
-    h1: 'Straighten Tilted Photos & Document Scans in Seconds',
+    h1: 'Straighten Tilted Photos & Images Online Free',
     heroLead:
-      'Ever snapped a photo of a document, receipt, or whiteboard at an angle? PerspectiveFix straightens and flattens skewed images right inside your browser—no uploads, no accounts, and no watermarks.',
+      'Fix crooked photos, flatten skewed document scans, and deskew whiteboards directly in your browser—fast, private, and watermark-free.',
     sampleKey: 'receipt',
     howItWorksHeading: 'How Image Straightening Works',
     howItWorksSubheading:
@@ -70,8 +72,8 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     ],
     guideBullets: [
       {
-        title: 'Local Browser Privacy',
-        detail: 'Every warp and enhancement filter runs inside your browser with zero file uploads—ideal for receipts, IDs, and signed contracts.',
+        title: 'Auto-Snap & Micro Loupe Handles',
+        detail: 'Detect bright document boundaries in one click, then refine TL/TR/BR/BL placement smoothly down to individual pixels.',
       },
       {
         title: 'Scanner-Grade Output Modes',
@@ -134,8 +136,9 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'id',
     navLabel: 'Bahasa Indonesia',
     navBadge: 'ID',
+    cardSummary: 'Meluruskan foto yang miring, struk, dan scan dokumen dalam Bahasa Indonesia.',
     isLanguageAlternate: true,
-    title: 'Cara Meluruskan Foto yang Miring Online Gratis – Luruskan Gambar | PerspectiveFix',
+    title: 'Meluruskan Foto yang Miring Online Gratis | PerspectiveFix',
     description:
       'Meluruskan foto yang miring, struk belanja, papan tulis, dan scan dokumen secara online gratis langsung di browser. Tanpa upload server, tanpa watermark, 100% privat.',
     appName: 'PerspectiveFix – Pelurus Foto & Dokumen Online',
@@ -219,7 +222,8 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'en',
     navLabel: 'Document Scans',
     navBadge: 'A4 / ID',
-    title: 'Straighten Document Image Online Free – Deskew A4 & PDF Scans | PerspectiveFix',
+    cardSummary: 'Flatten A4 & US Letter contracts, IDs, and printed forms cleanly for portal uploads.',
+    title: 'Straighten Document Image Online Free | PerspectiveFix',
     description:
       'Straighten tilted document photos, contracts, and forms into crisp flat A4 or US Letter scans in seconds. 100% local in-browser processing with zero file uploads.',
     appName: 'PerspectiveFix Document Straightener',
@@ -289,7 +293,8 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'en',
     navLabel: 'Receipts & Invoices',
     navBadge: 'Thermal',
-    title: 'Straighten Receipt Photo Online Free – Flatten Long Thermal Receipts | PerspectiveFix',
+    cardSummary: 'Preserve narrow thermal receipt proportions and sharpen faded ink for expenses.',
+    title: 'Straighten Receipt Photo Online Free | PerspectiveFix',
     description:
       'Deskew angled restaurant receipts, crumpled thermal slips, and retail invoices into flat, readable scans inside your browser. Zero uploads and zero watermarks.',
     appName: 'PerspectiveFix Receipt Straightener',
@@ -359,7 +364,8 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'en',
     navLabel: 'Whiteboards',
     navBadge: '16:9',
-    title: 'Straighten Whiteboard Photos Online Free – Deskew Meeting Boards | PerspectiveFix',
+    cardSummary: 'Fix side-seat board angles, reduce room glare, and export clean 16:9 diagrams.',
+    title: 'Straighten Whiteboard Photos Online Free | PerspectiveFix',
     description:
       'Straighten side-angle classroom or sprint whiteboard photos, balance marker contrast, and export clean 16:9 diagrams locally in your browser with zero uploads.',
     appName: 'PerspectiveFix Whiteboard Straightener',
@@ -429,7 +435,8 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'en',
     navLabel: 'Book Pages',
     navBadge: 'B&W Ink',
-    title: 'Flatten Book & Textbook Page Photos Online Free – Deskew Study Notes | PerspectiveFix',
+    cardSummary: 'Square up tilted textbook pages and lecture handouts with high-contrast B&W Ink.',
+    title: 'Flatten Book & Textbook Pages Online Free | PerspectiveFix',
     description:
       'Straighten angled book pages, study handouts, and handwritten notebook photos online for free. High-contrast B&W Ink mode with 100% browser privacy.',
     appName: 'PerspectiveFix Book Page Flattener',
@@ -499,7 +506,8 @@ export const PERSPECTIVE_ROUTES: readonly PerspectiveRouteConfig[] = [
     lang: 'en',
     navLabel: 'Architecture',
     navBadge: 'Photo Mode',
-    title: 'Straighten Building & Real Estate Photos Online Free – Fix Verticals | PerspectiveFix',
+    cardSummary: 'Correct upward camera tilt and converging verticals while keeping natural colors.',
+    title: 'Straighten Building & Real Estate Photos | PerspectiveFix',
     description:
       'Fix leaning building facades, converging vertical walls, and interior room tilt online for free. Natural Photo mode with full-color local browser warping.',
     appName: 'PerspectiveFix Architectural Straightener',
