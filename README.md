@@ -6,6 +6,8 @@
 - 🧰 **More tools:** [perspectivefix.app](https://perspectivefix.app/)
 - 📖 **Blog:** [Oathan Rex Blog](https://oathanrex.blogspot.com/)
 
+![PerspectiveFix live before-and-after screenshot showing a tilted sample document straightened in the browser](before-after-demo.png)
+
 ---
 
 ## What is PerspectiveFix?
