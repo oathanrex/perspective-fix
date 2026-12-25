@@ -90,6 +90,20 @@ The app must be opened online once so the browser can cache its app shell and fi
 
 ---
 
+## Local Development
+
+```bash
+git clone https://github.com/oathanrex/perspective-fix.git
+cd perspective-fix
+npm ci
+npm run dev      # Start Vite dev server on port 3000
+npm test         # Run perspective math tests
+npm run lint     # Type-check with tsc --noEmit
+npm run build    # Build production bundle
+```
+
+---
+
 ## Support
 
 If PerspectiveFix is useful to you, you can support its development:
