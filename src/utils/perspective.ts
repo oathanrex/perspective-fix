@@ -178,6 +178,16 @@ export function rotateNormalizedCorners90CW(normPts: Quad): Quad {
   return [rotated[3], rotated[0], rotated[1], rotated[2]];
 }
 
+export function rotateNormalizedCorners90CCW(normPts: Quad): Quad {
+  // On 90° CCW (left) image rotation: normalized (u, v) -> (v, 1 - u)
+  // Old TR becomes new TL, old BR -> new TR, old BL -> new BR, old TL -> new BL
+  const rotated = normPts.map((p) => ({
+    x: clamp(p.y, 0, 1),
+    y: clamp(1 - p.x, 0, 1),
+  }));
+  return [rotated[1], rotated[2], rotated[3], rotated[0]];
+}
+
 /**
  * Computes real average keystone skew angle in degrees relative to axis-aligned edges.
  * Returns 0.0 when edges are perfectly horizontal and vertical.

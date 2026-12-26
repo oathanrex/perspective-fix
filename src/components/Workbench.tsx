@@ -30,6 +30,7 @@ import {
   getDefaultNormalizedCorners,
   isValidImageFile,
   orderQuadCorners,
+  rotateNormalizedCorners90CCW,
   rotateNormalizedCorners90CW,
   sanitizeFileName,
   type AspectPreset,
@@ -670,65 +671,82 @@ export const Workbench: React.FC<WorkbenchProps> = ({
     showToast('Reset corners to standard quad');
   }, [alignMode, source, showToast]);
 
-  // Rotate 90 CW
-  const handleRotate90CW = useCallback(() => {
-    if (!source) return;
+  // Helper: rotate source image buffer 90° CW or CCW
+  const rotateSource90 = useCallback(
+    (direction: 'cw' | 'ccw') => {
+      if (!source) return;
 
-    const oldW = source.width;
-    const oldH = source.height;
-    const newW = oldH;
-    const newH = oldW;
+      const oldW = source.width;
+      const oldH = source.height;
+      const newW = oldH;
+      const newH = oldW;
 
-    const oldData = source.buffer.data;
-    const newData = new Uint8ClampedArray(newW * newH * 4);
+      const oldData = source.buffer.data;
+      const newData = new Uint8ClampedArray(newW * newH * 4);
 
-    for (let y = 0; y < oldH; y++) {
-      for (let x = 0; x < oldW; x++) {
-        const oldIdx = (y * oldW + x) * 4;
-        const newX = oldH - 1 - y;
-        const newY = x;
-        const newIdx = (newY * newW + newX) * 4;
-        newData[newIdx] = oldData[oldIdx];
-        newData[newIdx + 1] = oldData[oldIdx + 1];
-        newData[newIdx + 2] = oldData[oldIdx + 2];
-        newData[newIdx + 3] = oldData[oldIdx + 3];
+      for (let y = 0; y < oldH; y++) {
+        for (let x = 0; x < oldW; x++) {
+          const oldIdx = (y * oldW + x) * 4;
+          const newX = direction === 'cw' ? oldH - 1 - y : y;
+          const newY = direction === 'cw' ? x : oldW - 1 - x;
+          const newIdx = (newY * newW + newX) * 4;
+          newData[newIdx] = oldData[oldIdx];
+          newData[newIdx + 1] = oldData[oldIdx + 1];
+          newData[newIdx + 2] = oldData[oldIdx + 2];
+          newData[newIdx + 3] = oldData[oldIdx + 3];
+        }
       }
-    }
 
-    const tc = document.createElement('canvas');
-    tc.width = newW;
-    tc.height = newH;
-    const tCtx = tc.getContext('2d');
-    if (tCtx) {
-      const imgData = tCtx.createImageData(newW, newH);
-      imgData.data.set(newData);
-      tCtx.putImageData(imgData, 0, 0);
-    }
-    const dataUrl = tc.toDataURL('image/jpeg', 0.9);
-    tc.width = 0;
-    tc.height = 0;
+      const tc = document.createElement('canvas');
+      tc.width = newW;
+      tc.height = newH;
+      const tCtx = tc.getContext('2d');
+      if (tCtx) {
+        const imgData = tCtx.createImageData(newW, newH);
+        imgData.data.set(newData);
+        tCtx.putImageData(imgData, 0, 0);
+      }
+      const dataUrl = tc.toDataURL('image/jpeg', 0.9);
+      tc.width = 0;
+      tc.height = 0;
 
-    const newBuffer: RawPixelBuffer = {
-      width: newW,
-      height: newH,
-      data: newData,
-    };
+      setSource((prev) =>
+        prev
+          ? {
+              ...prev,
+              width: newW,
+              height: newH,
+              buffer: { width: newW, height: newH, data: newData },
+              dataUrl,
+            }
+          : null
+      );
 
-    setSource((prev) =>
-      prev
-        ? {
-            ...prev,
-            width: newW,
-            height: newH,
-            buffer: newBuffer,
-            dataUrl,
-          }
-        : null
-    );
+      setCorners((prev) =>
+        direction === 'cw'
+          ? rotateNormalizedCorners90CW(prev)
+          : rotateNormalizedCorners90CCW(prev)
+      );
 
-    setCorners((prev) => rotateNormalizedCorners90CW(prev));
-    showToast('Rotated image 90° clockwise');
-  }, [source, showToast]);
+      // Swap matching portrait/landscape presets so rotated output isn't squashed
+      setAspectPreset((prev) => {
+        if (prev === 'a4_portrait') return 'a4_landscape';
+        if (prev === 'a4_landscape') return 'a4_portrait';
+        if (prev === 'letter') return 'letter_landscape';
+        if (prev === 'letter_landscape') return 'letter';
+        return prev;
+      });
+      if (alignMode === 'horizon') {
+        setHorizonAngle(0);
+      }
+
+      showToast(direction === 'cw' ? 'Rotated 90° right' : 'Rotated 90° left');
+    },
+    [source, alignMode, showToast]
+  );
+
+  const handleRotate90CW = useCallback(() => rotateSource90('cw'), [rotateSource90]);
+  const handleRotate90CCW = useCallback(() => rotateSource90('ccw'), [rotateSource90]);
 
   // Build full-resolution export canvas
   const buildFullResCanvas = useCallback((): HTMLCanvasElement | null => {
@@ -1400,8 +1418,9 @@ export const Workbench: React.FC<WorkbenchProps> = ({
 
             <Button
               tone="quiet"
-              onClick={handleResetOrUntangle}
-              title={alignMode === 'horizon' ? 'Reset angle to 0.0° (R)' : 'Reset corners (R)'}
+              onClick={handleRotate90CCW}
+              title="Rotate 90° left (counter-clockwise)"
+              aria-label="Rotate 90 degrees left"
               className="min-h-9 w-9 px-0 rounded-full text-muted hover:text-foreground"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1410,10 +1429,20 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             <Button
               tone="quiet"
               onClick={handleRotate90CW}
-              title="Rotate 90 degrees clockwise (Q)"
+              title="Rotate 90° right (clockwise) (Q)"
+              aria-label="Rotate 90 degrees right"
               className="min-h-9 w-9 px-0 rounded-full text-muted hover:text-foreground"
             >
               <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+            </Button>
+
+            <Button
+              tone="quiet"
+              onClick={handleResetOrUntangle}
+              title={alignMode === 'horizon' ? 'Reset angle to 0.0° (R)' : 'Reset corners (R)'}
+              className="min-h-9 px-2.5 text-xs rounded-full text-muted hover:text-foreground font-medium"
+            >
+              <span>Reset</span>
             </Button>
 
             <Button

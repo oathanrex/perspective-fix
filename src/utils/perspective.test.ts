@@ -12,6 +12,7 @@ import {
   isValidImageFile,
   isValidQuad,
   orderQuadCorners,
+  rotateNormalizedCorners90CCW,
   rotateNormalizedCorners90CW,
   sanitizeFileName,
   warpPerspectiveBuffer,
@@ -257,6 +258,14 @@ test('supports custom_ratio, exact_px, tall images (2000x6132), filename sanitiz
   const tall = calculateDimensionsFromNormalized(def, 2000, 6132, 'auto');
   assert.equal(tall.isValid, true);
   assert.ok(tall.h >= 4000, `Expected tall output height >= 4000, got ${tall.h}`);
+
+  // Rotate 90° CW followed by 90° CCW returns original normalized corners
+  const cw = rotateNormalizedCorners90CW(def);
+  const back = rotateNormalizedCorners90CCW(cw);
+  for (let i = 0; i < 4; i++) {
+    assert.ok(Math.abs(back[i].x - def[i].x) < 1e-9);
+    assert.ok(Math.abs(back[i].y - def[i].y) < 1e-9);
+  }
 
   // Issue #1 / #2: sanitizeFileName removes invalid characters
   assert.equal(sanitizeFileName('my:scan/test?.png', 'jpg'), 'my-scan-test-straightened.jpg');
