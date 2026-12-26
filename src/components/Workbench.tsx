@@ -26,9 +26,12 @@ import {
   computeRotatedCropQuad,
   computeSkewAngleDegrees,
   getDefaultNormalizedCorners,
+  isValidImageFile,
   orderQuadCorners,
   rotateNormalizedCorners90CW,
+  sanitizeFileName,
   type AspectPreset,
+  type CustomOutputSpec,
   type OutputFormat,
   type Point,
   type Quad,
@@ -78,10 +81,83 @@ const ASPECT_OPTIONS: { value: AspectPreset; label: string }[] = [
   { value: 'receipt', label: 'Long Receipt' },
   { value: 'a4_portrait', label: 'A4 Portrait' },
   { value: 'a4_landscape', label: 'A4 Landscape' },
-  { value: 'letter', label: 'US Letter' },
+  { value: 'letter', label: 'US Letter Portrait' },
+  { value: 'letter_landscape', label: 'US Letter Landscape' },
   { value: 'slide_16_9', label: '16:9 Presentation' },
   { value: 'square', label: '1:1 Square' },
+  { value: 'custom_ratio', label: 'Custom Ratio (W:H)' },
+  { value: 'exact_px', label: 'Exact Pixels (W×H)' },
 ];
+
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  try {
+    const [header, base64] = dataUrl.split(',');
+    const mimeMatch = header.match(/data:([^;]+)/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+}
+
+function canvasToBlobWithFallback(
+  canvas: HTMLCanvasElement,
+  mime: string,
+  quality?: number
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (b: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(b);
+    };
+
+    const timer = window.setTimeout(() => {
+      try {
+        finish(dataUrlToBlob(canvas.toDataURL(mime, quality)));
+      } catch {
+        finish(null);
+      }
+    }, 8000);
+
+    try {
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob(
+          (blob) => {
+            window.clearTimeout(timer);
+            if (blob) {
+              finish(blob);
+            } else {
+              try {
+                finish(dataUrlToBlob(canvas.toDataURL(mime, quality)));
+              } catch {
+                finish(null);
+              }
+            }
+          },
+          mime,
+          quality
+        );
+      } else {
+        window.clearTimeout(timer);
+        finish(dataUrlToBlob(canvas.toDataURL(mime, quality)));
+      }
+    } catch {
+      window.clearTimeout(timer);
+      try {
+        finish(dataUrlToBlob(canvas.toDataURL(mime, quality)));
+      } catch {
+        finish(null);
+      }
+    }
+  });
+}
 
 const FILTER_OPTIONS: { value: ScanFilter; label: string; tip: string }[] = [
   { value: 'document', label: 'Document', tip: 'Bright white paper, high clarity' },
@@ -217,11 +293,13 @@ export const Workbench: React.FC<WorkbenchProps> = ({
   const loupeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [source, setSource] = useState<LoadedSource | null>(null);
-  const [activeSample, setActiveSample] = useState<SampleSpecimenKey>(initialSpecimen);
+  const [activeSample, setActiveSample] = useState<SampleSpecimenKey | 'custom'>(initialSpecimen);
   const [alignMode, setAlignMode] = useState<'corners' | 'horizon'>(initialMode);
   const [horizonAngle, setHorizonAngle] = useState<number>(0);
   const [corners, setCorners] = useState<Quad>(() => getDefaultNormalizedCorners());
   const [aspectPreset, setAspectPreset] = useState<AspectPreset>('receipt');
+  const [customSpec, setCustomSpec] = useState<CustomOutputSpec>({ width: 210, height: 297 });
+  const [exactPxSpec, setExactPxSpec] = useState<CustomOutputSpec>({ width: 1200, height: 1600 });
   const [scanFilter, setScanFilter] = useState<ScanFilter>('document');
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
   const [viewMode, setViewMode] = useState<ViewMode>('dual');
@@ -330,8 +408,14 @@ export const Workbench: React.FC<WorkbenchProps> = ({
     if (!source) {
       return { w: 0, h: 0, src: null, isValid: false };
     }
-    return calculateDimensionsFromNormalized(corners, source.width, source.height, aspectPreset);
-  }, [corners, source, aspectPreset]);
+    const spec =
+      aspectPreset === 'custom_ratio'
+        ? customSpec
+        : aspectPreset === 'exact_px'
+          ? exactPxSpec
+          : undefined;
+    return calculateDimensionsFromNormalized(corners, source.width, source.height, aspectPreset, spec);
+  }, [corners, source, aspectPreset, customSpec, exactPxSpec]);
 
   const skewDegrees = useMemo(() => {
     if (!source || !dims.isValid) return 0;
@@ -444,11 +528,11 @@ export const Workbench: React.FC<WorkbenchProps> = ({
     ctx.stroke();
   }, [loupeState, source]);
 
-  // User file upload
+  // User file upload (supports missing MIME type via extension check + tall images up to 6400px)
   const handleUserFile = useCallback(
     (file: File) => {
-      if (!file.type.startsWith('image/')) {
-        showToast('Please select a valid image file');
+      if (!isValidImageFile(file)) {
+        showToast('Please select a valid image file (PNG, JPG, WebP, GIF, BMP, AVIF)');
         return;
       }
 
@@ -457,14 +541,19 @@ export const Workbench: React.FC<WorkbenchProps> = ({
 
       img.onload = () => {
         try {
-          const maxDim = 3200;
+          const maxDim = PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION;
+          const maxPixels = PERSPECTIVE_LIMITS.MAX_OUTPUT_PIXELS;
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
 
-          if (w > maxDim || h > maxDim) {
-            const scale = maxDim / Math.max(w, h);
-            w = Math.round(w * scale);
-            h = Math.round(h * scale);
+          const dimScale = Math.min(
+            1,
+            maxDim / Math.max(w, h),
+            Math.sqrt(maxPixels / Math.max(1, w * h))
+          );
+          if (dimScale < 1) {
+            w = Math.max(2, Math.round(w * dimScale));
+            h = Math.max(2, Math.round(h * dimScale));
           }
 
           const c = document.createElement('canvas');
@@ -496,6 +585,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             buffer: rawBuffer,
             dataUrl,
           });
+          setActiveSample('custom');
 
           if (alignMode === 'horizon') {
             const autoDeg = autoDetectHorizonAngle(rawBuffer);
@@ -507,9 +597,9 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             setCorners(detected);
           }
           setErrorMessage(null);
-          showToast(`Loaded ${file.name}`);
+          showToast(`Loaded ${file.name} (${w}×${h})`);
         } catch {
-          showToast('Could not process image');
+          showToast('Could not process image (file may be corrupted or too large)');
         } finally {
           URL.revokeObjectURL(objectUrl);
         }
@@ -522,7 +612,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
 
       img.src = objectUrl;
     },
-    [showToast]
+    [alignMode, showToast]
   );
 
   // Apply Horizon Tilt Angle
@@ -703,25 +793,42 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             : 'image/png';
       const quality = outputFormat === 'png' ? undefined : 0.95;
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        fullCanvas.toBlob((b) => resolve(b), mime, quality)
-      );
+      // Flatten transparent pixels onto white background before JPEG export
+      let exportCanvas = fullCanvas;
+      if (outputFormat === 'jpg') {
+        const flat = document.createElement('canvas');
+        flat.width = fullCanvas.width;
+        flat.height = fullCanvas.height;
+        const fCtx = flat.getContext('2d');
+        if (fCtx) {
+          fCtx.fillStyle = '#ffffff';
+          fCtx.fillRect(0, 0, flat.width, flat.height);
+          fCtx.drawImage(fullCanvas, 0, 0);
+          exportCanvas = flat;
+        }
+      }
+
+      const blob = await canvasToBlobWithFallback(exportCanvas, mime, quality);
+      if (exportCanvas !== fullCanvas) {
+        exportCanvas.width = 0;
+        exportCanvas.height = 0;
+      }
 
       if (!blob) {
         fullCanvas.width = 0;
         fullCanvas.height = 0;
-        setErrorMessage('Export failed.');
+        setErrorMessage('Export failed. Try lowering output resolution or switching format.');
         setIsExporting(false);
         return;
       }
 
-      const baseName = source.fileName.replace(/\.[^.]+$/, '') || 'scan';
-      const downloadName = `${baseName}-straightened.${outputFormat}`;
+      const downloadName = sanitizeFileName(source.fileName, outputFormat);
       const blobUrl = URL.createObjectURL(blob);
 
       const link = document.createElement('a');
       link.href = blobUrl;
       link.download = downloadName;
+      link.rel = 'noopener';
       link.style.display = 'none';
       document.body.appendChild(link);
       link.click();
@@ -729,7 +836,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
       setTimeout(() => {
         if (link.parentNode) link.parentNode.removeChild(link);
         URL.revokeObjectURL(blobUrl);
-      }, 200);
+      }, 2000);
 
       const thumb = createThumbnail(fullCanvas);
       fullCanvas.width = 0;
@@ -1149,8 +1256,15 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             <span className="text-muted hidden sm:inline">Sample:</span>
             <select
               value={activeSample}
-              onChange={(e) => loadSampleSpecimen(e.target.value as SampleSpecimenKey)}
-              aria-label="Load demo sample photo"
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === 'custom') {
+                  fileInputRef.current?.click();
+                } else {
+                  loadSampleSpecimen(val as SampleSpecimenKey);
+                }
+              }}
+              aria-label="Load demo sample photo or upload custom image"
               className="min-h-8 rounded-full border border-border/80 bg-surface px-3 text-xs font-medium text-foreground cursor-pointer focus-visible:outline-2 focus-visible:outline-primary shadow-2xs"
             >
               {SAMPLE_SPECIMENS.map((item) => (
@@ -1158,6 +1272,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                   {item.label}
                 </option>
               ))}
+              <option value="custom">Custom (Your image)</option>
             </select>
           </div>
 
@@ -1345,6 +1460,63 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                 </option>
               ))}
             </select>
+
+            {aspectPreset === 'custom_ratio' && (
+              <div className="inline-flex items-center gap-1 rounded-full border border-border bg-well/60 px-2.5 py-1 text-xs">
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={customSpec.width}
+                  aria-label="Custom ratio width"
+                  onChange={(e) =>
+                    setCustomSpec((prev) => ({ ...prev, width: Math.max(1, Number(e.target.value) || 1) }))
+                  }
+                  className="w-12 bg-transparent text-center font-mono text-xs text-foreground focus:outline-none"
+                />
+                <span className="text-muted">:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={customSpec.height}
+                  aria-label="Custom ratio height"
+                  onChange={(e) =>
+                    setCustomSpec((prev) => ({ ...prev, height: Math.max(1, Number(e.target.value) || 1) }))
+                  }
+                  className="w-12 bg-transparent text-center font-mono text-xs text-foreground focus:outline-none"
+                />
+              </div>
+            )}
+
+            {aspectPreset === 'exact_px' && (
+              <div className="inline-flex items-center gap-1 rounded-full border border-border bg-well/60 px-2.5 py-1 text-xs">
+                <input
+                  type="number"
+                  min={2}
+                  max={PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION}
+                  value={exactPxSpec.width}
+                  aria-label="Exact output width in pixels"
+                  onChange={(e) =>
+                    setExactPxSpec((prev) => ({ ...prev, width: Math.max(2, Number(e.target.value) || 2) }))
+                  }
+                  className="w-14 bg-transparent text-center font-mono text-xs text-foreground focus:outline-none"
+                />
+                <span className="text-muted">×</span>
+                <input
+                  type="number"
+                  min={2}
+                  max={PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION}
+                  value={exactPxSpec.height}
+                  aria-label="Exact output height in pixels"
+                  onChange={(e) =>
+                    setExactPxSpec((prev) => ({ ...prev, height: Math.max(2, Number(e.target.value) || 2) }))
+                  }
+                  className="w-14 bg-transparent text-center font-mono text-xs text-foreground focus:outline-none"
+                />
+                <span className="text-[10px] text-muted">px</span>
+              </div>
+            )}
 
             {/* Format choice */}
             <select
@@ -1647,6 +1819,19 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Subtle Pro banner keeping perspectivefix.app as the main flagship tool */}
+      <div className="mt-3 px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+        <span>Lite single-image perspective fixer · 100% local, zero uploads.</span>
+        <a
+          href="https://perspectivefix.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary hover:underline font-medium"
+        >
+          Need PDF, OCR, ID Card &amp; batch tools? Try PerspectiveFix Pro →
+        </a>
       </div>
 
       {/* Optical Reticle 3.5x Loupe Magnifier */}

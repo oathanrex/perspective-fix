@@ -9,9 +9,11 @@ import {
   computeRotatedCropQuad,
   computeSkewAngleDegrees,
   getDefaultNormalizedCorners,
+  isValidImageFile,
   isValidQuad,
   orderQuadCorners,
   rotateNormalizedCorners90CW,
+  sanitizeFileName,
   warpPerspectiveBuffer,
   type Quad,
   type RawPixelBuffer,
@@ -235,4 +237,31 @@ test('autoDetectHorizonAngle detects dominant 6-degree tilted horizon cleanly', 
 
   const detected = autoDetectHorizonAngle({ width: w, height: h, data });
   assert.ok(Math.abs(detected - 6.0) <= 1.0, `Expected ~6.0 deg, got ${detected}`);
+});
+
+test('supports custom_ratio, exact_px, tall images (2000x6132), filename sanitization, and missing MIME image validation', () => {
+  const def = getDefaultNormalizedCorners(0.1);
+
+  // Issue #5: custom ratio W:H
+  const customRatio = calculateDimensionsFromNormalized(def, 1080, 1080, 'custom_ratio', { width: 1, height: 1.41 });
+  assert.equal(customRatio.isValid, true);
+  assert.ok(Math.abs(customRatio.w / customRatio.h - 1 / 1.41) < 0.02);
+
+  // Issue #5: exact pixel output
+  const exact = calculateDimensionsFromNormalized(def, 1080, 1080, 'exact_px', { width: 800, height: 1200 });
+  assert.equal(exact.isValid, true);
+  assert.equal(exact.w, 800);
+  assert.equal(exact.h, 1200);
+
+  // Issue #6: tall 2000x6132 receipt stays valid and high-res
+  const tall = calculateDimensionsFromNormalized(def, 2000, 6132, 'auto');
+  assert.equal(tall.isValid, true);
+  assert.ok(tall.h >= 4000, `Expected tall output height >= 4000, got ${tall.h}`);
+
+  // Issue #1 / #2: sanitizeFileName removes invalid characters
+  assert.equal(sanitizeFileName('my:scan/test?.png', 'jpg'), 'my-scan-test-straightened.jpg');
+
+  // PR #4: accept valid extensions when file.type is empty
+  assert.equal(isValidImageFile({ type: '', name: 'receipt.WEBP' }), true);
+  assert.equal(isValidImageFile({ type: '', name: 'notes.pdf' }), false);
 });

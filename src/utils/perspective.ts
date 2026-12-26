@@ -10,9 +10,17 @@ export type AspectPreset =
   | 'a4_portrait'
   | 'a4_landscape'
   | 'letter'
+  | 'letter_landscape'
   | 'receipt'
   | 'slide_16_9'
-  | 'square';
+  | 'square'
+  | 'custom_ratio'
+  | 'exact_px';
+
+export interface CustomOutputSpec {
+  width: number;
+  height: number;
+}
 
 export type ScanFilter = 'original' | 'document' | 'bw' | 'whiteboard';
 
@@ -28,9 +36,9 @@ export interface DimensionResult {
 
 export const PERSPECTIVE_LIMITS = Object.freeze({
   MAX_INPUT_PIXELS: 100_000_000,
-  MAX_OUTPUT_DIMENSION: 4096,
-  MAX_OUTPUT_PIXELS: 16_000_000,
-  MAX_ASPECT_RATIO: 10,
+  MAX_OUTPUT_DIMENSION: 6400,
+  MAX_OUTPUT_PIXELS: 24_000_000,
+  MAX_ASPECT_RATIO: 20,
   MAX_PREVIEW_SIZE: 640,
   CORNER_MARGIN_RATIO: 0.1,
   EPSILON: 1.0,
@@ -192,10 +200,39 @@ export function computeSkewAngleDegrees(normPts: Quad, imgWidth: number, imgHeig
   return Number.isFinite(avg) ? Math.min(89.9, Math.max(0, avg)) : 0;
 }
 
-const ASPECT_RATIOS: Record<Exclude<AspectPreset, 'auto'>, number> = {
+const VALID_IMAGE_EXTENSIONS = new Set([
+  'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'svg',
+]);
+
+export function isValidImageFile(file: { type?: string; name?: string } | null | undefined): boolean {
+  if (!file) return false;
+  if (typeof file.type === 'string' && file.type.startsWith('image/')) return true;
+  const name = typeof file.name === 'string' ? file.name : '';
+  const dot = name.lastIndexOf('.');
+  if (dot < 0) return false;
+  const ext = name.slice(dot + 1).toLowerCase();
+  return VALID_IMAGE_EXTENSIONS.has(ext);
+}
+
+export function sanitizeFileName(rawName: string, extension: string): string {
+  const base = (rawName || 'scan').replace(/\.[^.]+$/, '');
+  const clean = base
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+  const safeBase = clean || 'scan';
+  const safeExt = extension.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png';
+  return `${safeBase}-straightened.${safeExt}`;
+}
+
+const ASPECT_RATIOS: Record<Exclude<AspectPreset, 'auto' | 'custom_ratio' | 'exact_px'>, number> = {
   a4_portrait: 210 / 297,
   a4_landscape: 297 / 210,
   letter: 8.5 / 11,
+  letter_landscape: 11 / 8.5,
   receipt: 1 / 2.2,
   slide_16_9: 16 / 9,
   square: 1,
@@ -203,13 +240,14 @@ const ASPECT_RATIOS: Record<Exclude<AspectPreset, 'auto'>, number> = {
 
 /**
  * Calculates pixel-accurate output dimensions from normalized [0..1] quad points
- * and optional physical paper aspect preset.
+ * and optional physical paper aspect preset, custom W:H ratio, or exact pixel size.
  */
 export function calculateDimensionsFromNormalized(
   normPts: Quad,
   imgWidth: number,
   imgHeight: number,
-  preset: AspectPreset = 'auto'
+  preset: AspectPreset = 'auto',
+  customSpec?: CustomOutputSpec
 ): DimensionResult {
   if (imgWidth < 2 || imgHeight < 2) {
     return { w: 0, h: 0, src: null, isValid: false, reason: 'Invalid image dimensions' };
@@ -251,7 +289,20 @@ export function calculateDimensionsFromNormalized(
     if (vertConvergence > 1.08) {
       w *= Math.min(1.22, Math.sqrt(vertConvergence));
     }
-  } else {
+  } else if (preset === 'exact_px' && customSpec && isValidNumber(customSpec.width) && isValidNumber(customSpec.height)) {
+    w = clamp(customSpec.width, 2, PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION);
+    h = clamp(customSpec.height, 2, PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION);
+  } else if (preset === 'custom_ratio' && customSpec && isValidNumber(customSpec.width) && isValidNumber(customSpec.height) && customSpec.width > 0 && customSpec.height > 0) {
+    const targetRatio = customSpec.width / customSpec.height;
+    const maxLongSide = Math.max(w, h);
+    if (targetRatio >= 1) {
+      w = maxLongSide;
+      h = maxLongSide / targetRatio;
+    } else {
+      h = maxLongSide;
+      w = maxLongSide * targetRatio;
+    }
+  } else if (preset !== 'custom_ratio' && preset !== 'exact_px') {
     const targetRatio = ASPECT_RATIOS[preset];
     const maxLongSide = Math.max(w, h);
     if (targetRatio >= 1) {
