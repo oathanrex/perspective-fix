@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Coffee,
   Columns2,
   Copy,
   Download,
   Eye,
   ImagePlus,
   Maximize2,
+  MessageSquare,
   Minimize2,
   RotateCcw,
   RotateCw,
@@ -78,6 +80,7 @@ type ViewMode = 'dual' | 'adjust' | 'straightened' | 'split';
 
 const ASPECT_OPTIONS: { value: AspectPreset; label: string }[] = [
   { value: 'auto', label: 'Free Aspect' },
+  { value: 'original_size', label: 'Your Original Size' },
   { value: 'receipt', label: 'Long Receipt' },
   { value: 'a4_portrait', label: 'A4 Portrait' },
   { value: 'a4_landscape', label: 'A4 Landscape' },
@@ -86,7 +89,7 @@ const ASPECT_OPTIONS: { value: AspectPreset; label: string }[] = [
   { value: 'slide_16_9', label: '16:9 Presentation' },
   { value: 'square', label: '1:1 Square' },
   { value: 'custom_ratio', label: 'Custom Ratio (W:H)' },
-  { value: 'exact_px', label: 'Exact Pixels (W×H)' },
+  { value: 'exact_px', label: 'Custom Size (W×H px)' },
 ];
 
 function dataUrlToBlob(dataUrl: string): Blob | null {
@@ -327,6 +330,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [copiedJustNow, setCopiedJustNow] = useState(false);
+  const [lastExportMeta, setLastExportMeta] = useState<{ fileName: string; w: number; h: number } | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -586,6 +590,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
             dataUrl,
           });
           setActiveSample('custom');
+          setExactPxSpec({ width: w, height: h });
 
           if (alignMode === 'horizon') {
             const autoDeg = autoDetectHorizonAngle(rawBuffer);
@@ -858,6 +863,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
         sampleKey: source.sampleKey,
       });
 
+      setLastExportMeta({ fileName: downloadName, w: dims.w, h: dims.h });
       showToast(`Exported ${downloadName}`);
     } catch {
       setErrorMessage('Export failed.');
@@ -1515,6 +1521,16 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                   className="w-14 bg-transparent text-center font-mono text-xs text-foreground focus:outline-none"
                 />
                 <span className="text-[10px] text-muted">px</span>
+                {source && (
+                  <button
+                    type="button"
+                    onClick={() => setExactPxSpec({ width: source.width, height: source.height })}
+                    title="Reset to your original image size"
+                    className="ml-1 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10 cursor-pointer"
+                  >
+                    Your Size
+                  </button>
+                )}
               </div>
             )}
 
@@ -1820,6 +1836,51 @@ export const Workbench: React.FC<WorkbenchProps> = ({
           )}
         </div>
       </div>
+
+      {/* Post-download thank-you bar (highest-converting moment for BMC & GitHub feedback) */}
+      {lastExportMeta && (
+        <div
+          role="status"
+          className="mt-3 px-4 py-2.5 rounded-xl border border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex items-center gap-2 text-foreground">
+            <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+            <span>
+              Saved <strong className="font-semibold">{lastExportMeta.fileName}</strong>{' '}
+              <span className="text-muted font-mono">({lastExportMeta.w}×{lastExportMeta.h}px)</span>
+              {' '}— saved you time?
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href="https://www.buymeacoffee.com/oathanrex"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#ffdd00] px-3 text-xs font-semibold text-black hover:shadow-sm"
+            >
+              <Coffee className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Buy Me a Coffee</span>
+            </a>
+            <a
+              href="https://github.com/oathanrex/perspective-fix/issues/new"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-xs font-medium text-foreground hover:border-primary/50"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              <span>Feedback</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setLastExportMeta(null)}
+              aria-label="Dismiss saved message"
+              className="px-1.5 text-muted hover:text-foreground cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Subtle Pro banner keeping perspectivefix.app as the main flagship tool */}
       <div className="mt-3 px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">

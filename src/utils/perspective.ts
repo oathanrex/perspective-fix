@@ -7,6 +7,7 @@ export type Quad = [Point, Point, Point, Point];
 
 export type AspectPreset =
   | 'auto'
+  | 'original_size'
   | 'a4_portrait'
   | 'a4_landscape'
   | 'letter'
@@ -228,7 +229,7 @@ export function sanitizeFileName(rawName: string, extension: string): string {
   return `${safeBase}-straightened.${safeExt}`;
 }
 
-const ASPECT_RATIOS: Record<Exclude<AspectPreset, 'auto' | 'custom_ratio' | 'exact_px'>, number> = {
+const ASPECT_RATIOS: Record<Exclude<AspectPreset, 'auto' | 'original_size' | 'custom_ratio' | 'exact_px'>, number> = {
   a4_portrait: 210 / 297,
   a4_landscape: 297 / 210,
   letter: 8.5 / 11,
@@ -289,6 +290,9 @@ export function calculateDimensionsFromNormalized(
     if (vertConvergence > 1.08) {
       w *= Math.min(1.22, Math.sqrt(vertConvergence));
     }
+  } else if (preset === 'original_size') {
+    w = imgWidth;
+    h = imgHeight;
   } else if (preset === 'exact_px' && customSpec && isValidNumber(customSpec.width) && isValidNumber(customSpec.height)) {
     w = clamp(customSpec.width, 2, PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION);
     h = clamp(customSpec.height, 2, PERSPECTIVE_LIMITS.MAX_OUTPUT_DIMENSION);
